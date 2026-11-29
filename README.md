@@ -8,7 +8,7 @@ A Research, Plan, Implement, and Validate blueprint for Claude Code and Codex.
 
 Give coding agents a repeatable way to understand a repository, agree on changes, and verify the result. One shared workflow source supplies native skills and project rules for both clients.
 
-<a href="https://chapa.thecreativetoken.com/u/juan294"><img src="https://chapa.thecreativetoken.com/u/juan294/badge.svg" alt="Juan González’s Chapa impact badge" width="360" /></a>
+<a href="https://chapa.thecreativetoken.com/u/juan294"><img src="https://chapa.thecreativetoken.com/u/juan294/badge.svg" alt="Juan González’s Chapa impact badge" width="100%" /></a>
 
 ## Get started
 
