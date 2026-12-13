@@ -6,9 +6,7 @@ description: "Report concise project orientation and read-only RPI installation 
 Report project orientation and installation health, then stop. This workflow
 never repairs files, changes native settings, enables services or publishes work.
 
-## Project overlay
-
-Open `.rpi/project/rpi-status.md` directly by that path (a file search or glob can skip the hidden `.rpi` directory). If it exists, read it completely before you start, together with the controlling instructions. It adds this project's procedure and checks and can make this workflow stricter. It cannot grant push, tag, merge, deployment or publication authority. It cannot relax a gate: a rule that blocks or permits a release, publication, merge, deployment or phase acceptance, or a safety or authorization rule. It can change other procedure detail only under a `## Declared overrides` heading that quotes the stock rule, gives the reason and names the owner decision. Name the overlay you read, and any declared override you applied, in the handoff.
+<!-- rpi-overlay: .rpi/project/rpi-status.md from templates/references/project-overlay.md -->
 
 ## Project orientation
 
@@ -54,11 +52,7 @@ Report these distinctions from the structured result:
   facts. An enabled untrusted hook is not enforcement. A changed or missing hash
   prevents an observed claim. Absent telemetry is unobserved, not zero violations.
 - Actual Git state, documented topology and available verification prerequisites.
-- `project_overlays`: one item per `.rpi/project/` file, never its text. `present`
-  is healthy; `stale` means the stock skill changed since the overlay was reviewed
-  (review it, then use the printed `header_line`); `inert` means an installed copy
-  lacks the overlay section (run `rpi-update`); `invalid` gives the reason and, when
-  known, the header line to use. An empty list is normal.
+- `project_overlays` reports each file without its text. Read `details` for every harness. `present` confirms a header match only. For `stale` review the changed procedure or authority. For `review` reconcile identities, drift and unknown or mixed declarations. For `unavailable` verify the native installation. For `inert` inspect the missing overlay section. For `invalid` report the reason. Preserve owner files. Offer `header_line` only after review when diagnosis supplies it. A zero count cannot rule out overrides.
 
 `--global-instruction` accepts repeated `claude=PATH` or `codex=PATH` selections;
 otherwise the diagnostic inspects conventional configured native homes. A supplied

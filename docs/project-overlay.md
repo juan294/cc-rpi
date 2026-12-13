@@ -1,55 +1,48 @@
 # Project overlays
 
-A project overlay holds one project's additions to one rpi-* workflow skill. It lets a project keep its own procedure without editing the managed `SKILL.md`. An edited managed skill can conflict with a later upstream change; an overlay cannot.
+A project overlay adds local steps and checks to one project workflow. The project owns the file and reviews it with the stock procedure. A matching header records which procedure the project reviewed. It cannot grant permission or prove that an agent read the file.
 
 ## Location and ownership
 
-- One file per workflow skill: `.rpi/project/<skill-name>.md`, for example `.rpi/project/rpi-release.md`.
-- The project owns the file. Track it in Git. Install, update and detach never read, write or delete it, and no component can claim the `.rpi/project` path.
-- Both harnesses read the same file. Each of the 16 workflow skills has a `## Project overlay` section that tells the agent to read the file when it exists. The four lifecycle skills (`rpi-adopt`, `rpi-bootstrap`, `rpi-detach`, `rpi-update`) have no overlay.
+Track one file per workflow in `.rpi/project/`, for example `.rpi/project/rpi-release.md`. Both clients use that path. The 16 project workflows carry the read instruction inline. The four lifecycle skills (`rpi-adopt`, `rpi-bootstrap`, `rpi-detach` and `rpi-update`) have no overlay. Install, update and detach leave these files alone. Keep the directory and files in the project as regular directories and files. Diagnostics skip dotfiles and reject links.
 
 ## File format
 
-```
-<!-- rpi-overlay: skill=rpi-release; written-against=<12 hex characters> -->
+For a new overlay, put the procedure in the named file. Run `rpi-status` or `diagnose`. A missing header initially produces `invalid`. Check the installed procedure in each selected client. When the report offers a common `header_line`, insert that exact line at the top after review. The file below the header can be as short as this example.
+
+```markdown
 # Project overlay for rpi-release
 
 ## Procedure
-Project steps, checks and profile choices.
 
-## Declared overrides
-- Stock rule: "<exact quoted sentence from the stock skill>"
-  Override: <what the project does instead>
-  Reason: <why>
-  Source: <commit or document that held the text>
-  Owner decision: <YYYY-MM-DD, where recorded>
+Compare the local version badge with the release notes before preparing a candidate.
 ```
 
-`written-against` is the first 12 hex characters of `source.authored_sha256` for that skill's `SKILL.md` entry in `.rpi/manifest.json`; when that hash is known, `rpi-status` prints the full header line. The value is the same for both harnesses and changes only when that stock skill changes, which is when the overlay needs a review. Leave out `## Declared overrides` when there are none.
+An explicit exception to a procedural detail goes under `## Declared overrides`. For each exception use five consecutive lines in this order. Start with `- Stock rule:` and the quoted stock sentence. Indent each remaining field by two spaces. Give `Override:` the replacement step, `Reason:` the reason, `Source:` the original document or commit and `Owner decision:` the date and recorded decision. Keep each value on its own field line. Omit the section when there are no exceptions. A project choice the skill already permits belongs in `## Procedure`.
+
+The old `written-against` value is the first 12 hexadecimal characters of `source.authored_sha256`. The diagnostic keeps those prefixes under `current` for compatibility. New headers use `v2-` and the full SHA-256 of the engine's serialized list of version 2, skill name, procedure digest and authority digest. The procedure includes metadata and lead text. The authority covers the path, read requirement and gate language. A reviewed explanation of how to find the hidden directory can change without invalidating the header. The full fragment and rendered bytes still have separate integrity checks.
 
 ## Statuses
 
-`rpi-status` and the engine's `diagnose` report each file in `.rpi/project/` without printing its text:
+Read the per-client `details` even when the summary shows one problem. Diagnostics report file names and metadata without printing overlay text. An empty list means no visible overlays were found. A successful diagnostic exit means the report ran.
 
-| Status | Meaning | Fix |
-| --- | --- | --- |
-| `present` | The header matches the installed skill. | None. |
-| `stale` | The stock skill changed since the overlay was reviewed. | Review the overlay against the new skill, then replace the header with the printed `header_line`. |
-| `inert` | An installed copy of the skill has no `## Project overlay` section, so that harness ignores the overlay. | Run `rpi-update`. |
-| `invalid` | The file is unreadable, is not a regular file, is not for an installed workflow skill, or its first line is not that skill's header. | Rename, remove or fix the file, or use the printed `header_line`. |
+| Status | Meaning and recovery |
+| --- | --- |
+| `present` | The verified copies match the recorded header. Check content and authority independently. |
+| `stale` | The v2 procedure or authority differs. Compare the changes, reconcile copies and review the file before replacing the header. |
+| `review` | Check legacy migration, incomplete records, local changes, competing registrations or unsupported declarations. Repeat diagnosis after reconciliation. |
+| `unavailable` | A required copy is missing or the client uses a plugin. Verify the actual installed package and loaded workflow in that client. Preserve the overlay. |
+| `inert` | A copy lacks the overlay section. Check local changes and inspect the `rpi-update` plan before updating. |
+| `invalid` | Check the path, installed workflow name, file type, encoding and first line. Correct the cause and run diagnosis again. |
 
-Staleness is not checked for an installation that has not recorded authored hashes yet; the next update records them. Files whose names start with a dot are ignored. Diagnostics inspect the direct-route skill copies in `.claude/skills/` and `.agents/skills/`; on a plugin-route installation they cannot see the installed skill, so an overlay reads as `invalid` there.
+`overrides` counts complete records. `override_format` distinguishes `absent`, `recognized`, `mixed` and `unknown`. An unreadable or unexamined file has `unavailable` coverage. Fenced examples do not count. Read mixed and unknown formats yourself. Zero recognized entries cannot prove that the file contains no exceptions.
+
+The report offers a header only for a common verified target. If clients disagree, align them first. An old installation can still match its original header. Review once when moving to the new identity. See the [3.0 migration guide](migrations/v3.md).
 
 ## What an overlay can and cannot do
 
-An overlay can add steps and checks and make the workflow stricter.
-
-An overlay cannot grant push, tag, merge, deployment or publication authority. It cannot relax a gate. A gate is any rule that blocks or permits a release, publication, merge, deployment or phase acceptance, including which findings block, required checks and verification, and any safety or authorization rule, such as fixture, cleanup, real-user data and outward-action rules.
-
-A declared override can change other procedure detail only. Each entry quotes the stock rule and names the reason, the source and the owner decision. The owner decision is a decision the owner made and recorded; the commit that first held the text is its source, not its approval.
-
-A choice that the stock skill already leaves to the project, such as whether the release profile selects Wave B exploratory charters, belongs in `## Procedure`. It is not an override.
+An overlay can add checks and make the procedure stricter. It cannot authorize push, tag, merge, deployment or publication. It cannot relax release, merge, verification, phase acceptance, safety, data, cleanup or authorization requirements. A source commit establishes where text came from. Check the actual owner decision before accepting an exception.
 
 ## Enforcement
 
-This is an instruction contract. Nothing parses an overlay to stop forbidden text. Push and tag protection stays with the existing guard hook and `.rpi/policy.json`. Review overlays like any other change to the project's release procedure.
+A file saying “publish after checking the badge” grants no authority. An explanation request permits inspection. A request to fix the local badge permits that edit. Neither authorizes publication. The parser reports structure only. Ordinary pushes and tag creation can pass the [native hook](native-policy.md). Check the current owner instruction, client permissions and actual tools, especially in unattended sessions.

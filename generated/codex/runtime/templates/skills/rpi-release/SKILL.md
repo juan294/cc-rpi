@@ -12,9 +12,7 @@ fully verified candidate before any still-required publication approval. Read th
 release version and candidate evidence when resuming; a prior summary is not a
 new release authorization.
 
-## Project overlay
-
-Open `.rpi/project/rpi-release.md` directly by that path (a file search or glob can skip the hidden `.rpi` directory). If it exists, read it completely before you start, together with the controlling instructions. It adds this project's procedure and checks and can make this workflow stricter. It cannot grant push, tag, merge, deployment or publication authority. It cannot relax a gate: a rule that blocks or permits a release, publication, merge, deployment or phase acceptance, or a safety or authorization rule. It can change other procedure detail only under a `## Declared overrides` heading that quotes the stock rule, gives the reason and names the owner decision. Name the overlay you read, and any declared override you applied, in the handoff.
+<!-- rpi-overlay: .rpi/project/rpi-release.md from templates/references/project-overlay.md -->
 
 ## Orientation and preparation
 

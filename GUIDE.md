@@ -252,7 +252,7 @@ settings the install created are removed again (it records what it created), and
 `scripts/install.sh` may be run through a symbolic link.
 
 Keep project-specific workflow behavior in a [project overlay](docs/project-overlay.md),
-`.rpi/project/<skill>.md`. Every workflow skill reads it when present; install, update
+`.rpi/project/<skill>.md`. Each project workflow reads it when present; install, update
 and detach never touch it. An overlay adds steps and checks; it cannot grant push, tag,
 merge, deployment or publication authority or relax a gate. Editing a managed skill
 instead can make later updates conflict.

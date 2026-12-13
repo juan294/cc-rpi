@@ -255,9 +255,13 @@ def desired_entries(engine, source, manifest, request, domains):
     for component in engine.selected_components(manifest, domains):
         if component['scope'] != request['scope'] or component.get('distribution_only'):
             continue
-        # One harness-neutral identity for the authored skill text: overlays compare against it.
-        authored = ({'authored_sha256': digest(engine.safe_path(source, component['source'] + '/SKILL.md').read_bytes())}
-                    if component['kind'] == 'skill' and request['route'] != 'plugin' else None)
+        authored = None
+        if component['kind'] == 'skill' and request['route'] != 'plugin':
+            path = engine.safe_path(source, component['source'] + '/SKILL.md')
+            authored = {'authored_sha256': digest(path.read_bytes())}
+            overlay = tree.provenance[component['id']]
+            if overlay:
+                authored.update(overlay_version=2, **overlay)
         for harness in harnesses:
             if harness not in component['harnesses']:
                 continue

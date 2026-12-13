@@ -1706,6 +1706,8 @@
     "templates/scripts/rpi-package.py",
     "templates/AGENTS.md.template",
     "templates/CLAUDE.md.template",
-    "templates/scripts/rpi-config.py"
-  ]
+    "templates/scripts/rpi-config.py",
+    "templates/references/project-overlay.md"
+  ],
+  "overlay_discovery_sha256": "c05948fbdaba920882133935c7fae8a11b54087033d2b1a03425467509671583"
 }

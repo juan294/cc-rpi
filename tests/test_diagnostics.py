@@ -4,6 +4,7 @@ import contextlib
 import io
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import shutil
@@ -27,6 +28,9 @@ class DiagnosticTests(unittest.TestCase):
         self.workspace = Path(self.temp.name)
         self.project = self.workspace / 'project'
         self.project.mkdir()
+        isolated = patch.dict(os.environ, CLAUDE_CONFIG_DIR=str(self.workspace / 'claude-home'))
+        isolated.start()
+        self.addCleanup(isolated.stop)
         spec = importlib.util.spec_from_file_location('diagnostic_test', SCRIPT)
         self.module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.module)
@@ -569,24 +573,24 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(result['project_overlays'], [])
         self.assertEqual(result['config_issues'], [])
 
-    def test_project_overlay_stale_when_stock_skill_changed(self):
+    def test_project_overlay_legacy_difference_requires_review(self):
         self.overlay_install(authored='9' * 64)
         self.overlay()
         item = self.overlays()['.rpi/project/rpi-release.md']
-        self.assertEqual(item['status'], 'stale')
+        self.assertEqual(item['status'], 'review')
         self.assertEqual(item['current'], {'claude': '999999999999', 'codex': '999999999999'})
         self.assertEqual(item['header_line'], '<!-- rpi-overlay: skill=rpi-release; written-against=999999999999 -->')
 
-    def test_project_overlay_staleness_unchecked_without_authored_hash(self):
+    def test_project_overlay_review_without_authored_hash(self):
         self.overlay_install(authored=None)
         self.overlay()
-        self.assertEqual(self.overlays()['.rpi/project/rpi-release.md']['status'], 'present')
+        self.assertEqual(self.overlays()['.rpi/project/rpi-release.md']['status'], 'review')
 
-    def test_project_overlay_staleness_unchecked_for_untracked_install(self):
+    def test_project_overlay_review_for_untracked_install(self):
         for base in ('.claude/skills', '.agents/skills'):
             self.write(base + '/rpi-release/SKILL.md', '---\nname: rpi-release\n---\n\n' + self.BLOCK)
         self.overlay()
-        self.assertEqual(self.overlays()['.rpi/project/rpi-release.md']['status'], 'present')
+        self.assertEqual(self.overlays()['.rpi/project/rpi-release.md']['status'], 'review')
 
     def test_project_overlay_invalid_cases(self):
         self.overlay_install()
@@ -596,6 +600,7 @@ class DiagnosticTests(unittest.TestCase):
         self.write('.rpi/project/notes.txt', 'Not an overlay.\n')
         result = self.overlays()
         self.assertEqual(result['.rpi/project/rpi-release.md']['status'], 'invalid')
+        self.assertEqual({d['status'] for d in result['.rpi/project/rpi-release.md']['details'].values()}, {'invalid'})
         self.assertEqual(result['.rpi/project/rpi-release.md']['header_line'],
                          '<!-- rpi-overlay: skill=rpi-release; written-against=ab12cd34ef56 -->')
         for name in ('rpi-update.md', 'rpi-relase.md', 'notes.txt'):
@@ -609,6 +614,7 @@ class DiagnosticTests(unittest.TestCase):
         item = self.overlays()['.rpi/project/rpi-release.md']
         self.assertEqual(item['status'], 'invalid')
         self.assertIn('header', item['reason'])
+        self.assertEqual({d['status'] for d in item['details'].values()}, {'invalid'})
 
     def test_project_overlay_inert_names_the_harness_without_the_block(self):
         self.overlay_install(block=('claude',))
@@ -617,12 +623,192 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(item['status'], 'inert')
         self.assertEqual(item['harnesses'], ['codex'])
 
-    def test_project_overlay_counts_declared_overrides(self):
+    def test_only_complete_declarations_count_and_unrecognized_forms_remain_visible(self):
         self.overlay_install()
-        self.overlay(body='## Procedure\n- Stock rule: "quoted in procedure, not counted"\n\n## Declared overrides\n'
-                          '- Stock rule: "One."\n  Override: x\n- Stock rule: "Two."\n  Override: y\n\n## Notes\n'
-                          '- Stock rule: "after the section, not counted"\n')
-        self.assertEqual(self.overlays()['.rpi/project/rpi-release.md']['overrides'], 2)
+        complete = ('- Stock rule: "One."\n  Override: x\n  Reason: y\n  Source: z\n'
+                    '  Owner decision: approved locally\n')
+        unsupported = '### Custom policy\nStock rule (Step 1): "One."\n'
+        for body, expected, count in (
+                ('```md\n## Declared overrides\n' + complete + '```\n', 'absent', 0),
+                ('## Declared overrides\n' + complete * 2 + '## Notes\n- Stock rule: ignored', 'recognized', 2),
+                ('## Declared overrides\n' + complete + unsupported, 'mixed', 1),
+                ('## Declared overrides\n- Stock rule: "One."\n  Override: x\n', 'unknown', 0),
+                ('## Declared overrides\n' + unsupported, 'unknown', 0),
+                ('## Declared overrides\n' + complete.replace('Reason: y', 'Reason: '), 'unknown', 0),
+                ('## Declared overrides\n~~~\n' + complete + '~~~\n', 'absent', 0)):
+            with self.subTest(expected=expected, count=count):
+                self.overlay(body='## Procedure\n- Stock rule: ignored\n' + body)
+                item = self.overlays()['.rpi/project/rpi-release.md']
+                self.assertEqual(item['overrides'], count)
+                self.assertEqual(item['override_format'], expected)
+                if expected in ('mixed', 'unknown'):
+                    self.assertEqual(item['status'], 'review')
+
+    def test_overlay_plugin_missing_or_mixed_cannot_suggest_header_or_deletion(self):
+        self.overlay_install()
+        self.overlay()
+        receipt = json.loads((self.project / '.rpi/manifest.json').read_text())
+        for harness in ('claude', 'codex'):
+            (self.project / dict(self.module.SKILL_COPIES)[harness] / 'rpi-release/SKILL.md').unlink()
+            receipt['installations'][harness]['route'] = 'plugin'
+            receipt['entries'] = [e for e in receipt['entries'] if e['adapter']['harness'] != harness]
+            self.install_receipt(receipt['entries'], receipt['installations'])
+            item = self.overlays()['.rpi/project/rpi-release.md']
+            self.assertEqual(item['status'], 'unavailable')
+            self.assertEqual(item['details'][harness]['status'], 'unavailable')
+            self.assertIsNone(item['header_line'])
+            self.assertNotIn('remove', json.dumps(item))
+
+    def test_damaged_copy_or_baseline_withholds_header_until_restored(self):
+        self.overlay_install()
+        self.overlay()
+        skill = self.project / '.agents/skills/rpi-release/SKILL.md'
+        data = skill.read_bytes()
+        for path in (skill, self.project / '.rpi/baselines' / digest(data)):
+            with self.subTest(path=path):
+                path.write_bytes(data + b'private edit')
+                item = self.overlays()['.rpi/project/rpi-release.md']
+                self.assertEqual(item['details']['codex']['status'], 'review')
+                self.assertEqual(item['status'], 'review')
+                self.assertIsNone(item['header_line'])
+                path.unlink()
+                self.assertNotEqual(self.overlays()['.rpi/project/rpi-release.md']['status'], 'present')
+                path.write_bytes(data)
+                self.assertEqual(self.overlays()['.rpi/project/rpi-release.md']['status'], 'present')
+
+    def test_overlay_conflicting_legacy_prefixes_need_review(self):
+        self.overlay_install()
+        self.overlay()
+        path = self.project / '.rpi/manifest.json'
+        state = json.loads(path.read_text())
+        state['entries'][1]['source']['authored_sha256'] = self.AUTHORED[:12] + '1' * 52
+        path.write_text(json.dumps(state))
+        item = self.overlays()['.rpi/project/rpi-release.md']
+        self.assertEqual(item['status'], 'review')
+        self.assertIsNone(item['header_line'])
+
+    def test_overlay_missing_selected_copy_and_receipt(self):
+        self.overlay_install()
+        self.overlay()
+        state = json.loads((self.project / '.rpi/manifest.json').read_text())
+        (self.project / state['entries'].pop()['destination']).unlink()
+        self.install_receipt(state['entries'])
+        item = self.overlays()['.rpi/project/rpi-release.md']
+        self.assertEqual(item['details']['codex']['status'], 'unavailable')
+        self.assertIsNone(item['header_line'])
+
+    def test_overlay_partial_legacy_receipt(self):
+        self.overlay_install()
+        self.overlay()
+        path = self.project / '.rpi/manifest.json'
+        original = path.read_text()
+        for field in ('component_id', 'adapter'):
+            with self.subTest(field=field):
+                state = json.loads(original)
+                entry = state['entries'][1]
+                if field == 'component_id':
+                    del entry[field]
+                else:
+                    entry[field] = None
+                path.write_text(json.dumps(state))
+                item = self.overlays()['.rpi/project/rpi-release.md']
+                self.assertEqual(item['status'], 'review')
+                self.assertIsNone(item['header_line'])
+
+    def test_overlay_requires_unique_registration(self):
+        self.overlay_install()
+        self.overlay()
+        for harness, path, text in (
+                ('codex', '.codex/skills/rpi-release/SKILL.md', self.BLOCK),
+                ('claude', '.claude/settings.json', '{"enabledPlugins":{"cc-rpi@local":true}}')):
+            with self.subTest(harness=harness):
+                conflict = self.write(path, text)
+                item = self.overlays()['.rpi/project/rpi-release.md']
+                self.assertEqual(item['details'][harness]['status'], 'review')
+                self.assertIsNone(item['header_line'])
+                conflict.unlink()
+                self.assertEqual(self.overlays()['.rpi/project/rpi-release.md']['status'], 'present')
+
+    def test_overlay_symlinked_directory_or_baseline(self):
+        self.overlay_install()
+        self.overlay()
+        skill = self.project / '.agents/skills/rpi-release/SKILL.md'
+        baseline = self.project / '.rpi/baselines' / digest(skill.read_bytes())
+        baseline.unlink()
+        baseline.symlink_to(skill)
+        item = self.overlays()['.rpi/project/rpi-release.md']
+        self.assertEqual(item['status'], 'review')
+        self.assertIsNone(item['header_line'])
+        for name in ('.rpi/project', '.rpi'):
+            with self.subTest(path=name):
+                original = self.project / name
+                target = original.rename(self.workspace / 'external')
+                original.symlink_to(target)
+                result = self.overlays()
+                self.assertEqual(list(result), ['.rpi/project'])
+                self.assertEqual(result['.rpi/project']['status'], 'invalid')
+                self.assertIn('symlink', result['.rpi/project']['reason'])
+                original.unlink()
+                target.rename(original)
+
+    def test_new_header_binds_procedure_and_authority_across_verified_installs(self):
+        self.overlay_install()
+        self.overlay()
+        path = self.project / '.rpi/manifest.json'
+        state = json.loads(path.read_text())
+        for entry in state['entries']:
+            entry['source'].update(procedure_sha256='1' * 64, authority_sha256='2' * 64,
+                                   fragment_sha256='3' * 64, overlay_version=2)
+        def observe():
+            path.write_text(json.dumps(state))
+            return self.overlays()['.rpi/project/rpi-release.md']
+        migration = observe()
+        self.assertEqual(migration['status'], 'review')
+        self.assertRegex(migration['header_line'], 'written-against=v2-[a-f0-9]{64} -->$')
+        self.overlay(header=migration['header_line'] + '\n')
+        self.assertEqual(observe()['status'], 'present')
+        source = state['entries'][1]['source']
+        source['fragment_sha256'] = '4' * 64
+        self.assertEqual(observe()['status'], 'present')
+        for field in ('procedure_sha256', 'authority_sha256'):
+            original = source[field]
+            source[field] = '5' * 64
+            item = observe()
+            self.assertEqual(item['status'], 'stale')
+            self.assertEqual(item['harnesses'], ['codex'])
+            self.assertNotIn('header_line', item['fix'])
+            self.assertEqual(item['details']['claude']['status'], 'present')
+            self.assertIsNone(item['header_line'])
+            source[field] = original
+        del source['authority_sha256']
+        self.assertEqual(observe()['status'], 'review')
+        self.assertIsNone(observe()['header_line'])
+
+    def test_real_install_records_procedure_and_matches_the_reviewed_header(self):
+        engine = ROOT / 'templates/scripts/rpi-distribution.py'
+        plan = self.workspace / 'plan.json'
+        def run(*args):
+            result = subprocess.run([sys.executable, str(engine), *args], cwd=self.workspace,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        run('plan', '--source', str(ROOT), '--target', str(self.project), '--output', str(plan),
+            '--allow-capabilities', 'config:claude-policy', '--allow-capabilities', 'config:codex-hooks',
+            '--allow-capabilities', 'resource:codex-permissions')
+        run('apply', '--plan', str(plan))
+        self.overlay()
+        item = self.overlays()['.rpi/project/rpi-release.md']
+        self.assertEqual(item['status'], 'review')
+        state = json.loads((self.project / '.rpi/manifest.json').read_text())
+        sources = [entry['source'] for entry in state['entries'] if entry['destination'].endswith('/rpi-release/SKILL.md')]
+        self.assertEqual(len(sources), 2)
+        for source in sources:
+            identity = [2, 'rpi-release', source['procedure_sha256'], source['authority_sha256']]
+            expected = digest((json.dumps(identity, indent=2) + '\n').encode())
+            self.assertIn('written-against=v2-' + expected + ' -->', item['header_line'])
+        self.overlay(header=item['header_line'] + '\n')
+        before = self.snapshot()
+        self.assertEqual(self.overlays()['.rpi/project/rpi-release.md']['status'], 'present')
+        self.assertEqual(self.snapshot(), before)
 
     def test_project_overlay_text_is_never_reported_and_nothing_is_written(self):
         self.overlay_install()
@@ -650,6 +836,7 @@ class DiagnosticTests(unittest.TestCase):
         self.write('.rpi/project/.DS_Store', 'Finder metadata.\n')
         result = self.overlays()
         self.assertEqual(result['.rpi/project/rpi-release.md']['status'], 'invalid')
+        self.assertEqual({d['status'] for d in result['.rpi/project/rpi-release.md']['details'].values()}, {'invalid'})
         self.assertIn('UnicodeDecodeError', result['.rpi/project/rpi-release.md']['reason'])
         self.assertEqual(result['.rpi/project/rpi-plan.md']['status'], 'invalid')
         self.assertNotIn('.rpi/project/.DS_Store', result)
