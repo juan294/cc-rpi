@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Read-only installation observations, never authorization or a repair operation.
 
-No native caches, global profiles, instruction files or telemetry are written.
+The diagnostic does not edit project files or global settings.
+Without a valid snapshot version for a client, it tries that client's
+--version command when available. The client may create temporary files.
 Native snapshots are caller-provided evidence with target/cwd/session/time binding;
 this utility cannot authenticate a caller's capture. It does not scan rollouts.
 """

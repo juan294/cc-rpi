@@ -49,19 +49,19 @@ bash scripts/install.sh --check
 bash scripts/install.sh --help
 ```
 
-For a chosen direct user-scope installation, generate a task-owned local plan:
+For a direct user installation of both clients, save each plan in a fresh directory. Run both steps in the same shell from the verified checkout.
 
 ```bash
-bash scripts/install.sh --scope user --harness both --route direct \
-  --output "$PWD/.rpi/local/user-install.json"
+plan_dir=$(mkdir -p "$PWD/.rpi/local" && mktemp -d "$PWD/.rpi/local/install.XXXXXXXX") &&
+  bash scripts/install.sh --scope user --harness both --route direct \
+    --output "$plan_dir/user-install.json"
 ```
 
-Read the exact plan and resolve conflicts before applying it within your setup
-request. Then inspect the selected installation:
+Stop on error or conflict. For `noop` there is nothing to apply. Continue only if this run reports `ready` and supplies an `apply_command`. Inspect the saved plan, including the destination roots and proposed changes. Apply only that exact file within the approved scope, then check the installation.
 
 ```bash
-bash scripts/install.sh --apply "$PWD/.rpi/local/user-install.json"
-bash scripts/install.sh --check --scope user --harness both --route direct
+bash scripts/install.sh --apply "${plan_dir:?}/user-install.json" &&
+  bash scripts/install.sh --check --scope user --harness both --route direct
 ```
 
 Use `--harness claude` or `--harness codex` for one client. Direct user scope
@@ -132,11 +132,11 @@ for exact source resolution and engine commands.
 | `rpi-assess` | Evaluate requested concerns and alternatives separately from descriptive research. |
 | `rpi-plan` | Create a phased implementation specification with success criteria and tests. |
 | `rpi-implement` | Complete authorized phases through TDD, independent review, repair, simplify and local verification. |
-| `rpi-validate` | Compare the actual implementation and evidence with the approved plan. |
+| `rpi-validate` | Give separate behavior and standards verdicts. Withhold plan compliance if there is no approved plan. |
 | `rpi-brainstorm` | Clarify a vague or greenfield goal into a design brief. |
 | `rpi-tool-design` | Design an agent-facing tool contract and seed evals from concrete role-play. |
 | `rpi-describe-pr` | Prepare a reviewable PR description without implicitly publishing it. |
-| `rpi-pre-launch` | Covers 8 core audit domains plus applicable agent surfaces and produces a validated report with stable finding IDs. |
+| `rpi-pre-launch` | Audit 8 core domains plus applicable agent surfaces. Validate the report against the original findings and keep both the report and its coverage record. |
 | `rpi-remediate` | Resolve confirmed actionable findings and document evidence-backed rejections or architectural decisions. |
 | `rpi-triage` | Refresh the summary on complete scans, retry failures, carry unresolved decisions and complete authorized local fixes. |
 | `rpi-status` | Resume from requested worktrees, owners and matching proof. Diagnose installation drift, native discovery and trust without starting work. |
@@ -191,8 +191,9 @@ uses `bash scripts/verify-local.sh`. Checks run sequentially, retain every exit,
 and bind results to candidate bytes and runtime identity. Required failures or
 skips block acceptance; changed inputs cannot reuse an old passing receipt.
 
-Read-only engine `diagnose` and `rpi-status` distinguish configured, discovered,
-trusted and observed states. Missing native observations stay unavailable. A hook
+`diagnose` and `rpi-status` inspect the installation without repairing it. For each client missing a valid version in the supplied evidence, the engine tries the available client’s `--version` command. The client can create temporary files.
+
+Keep configuration, discovery, trust and observed execution separate. Missing native observations stay unavailable. A hook
 can exist yet be skipped or untrusted. Native permissions retain approval
 authority for pushes, pull requests and workflow dispatch; the pre-action hook
 only blocks clearly destructive operations and passes everything else through.
@@ -238,11 +239,11 @@ concurrent user edits. A rollback that a newer edit blocks prints one command li
 that saves the edit under `.rpi/local/saved-edits/`, restores the recorded content
 and re-runs it; a rollback that was cut off partway is named by `check` with the
 `rollback --journal` command that finishes it. Installed files are 0644 or 0755 and a
-changed mode is drift that an update repairs. Detach removes only unchanged proven ownership and leaves
-research, plans, decisions, custom files and separate user/plugin installations;
-`check` then reports `detached` with exit 0 and the command that installs again; native
-settings the install created are removed again (it records what it created), and an owner's settings are never deleted or emptied further.
-`scripts/install.sh` may be run through a symbolic link.
+changed mode is drift that an update repairs. `scripts/install.sh` may be run through a symbolic link.
+
+Detach removes only unchanged components with proven ownership. It preserves project work, owner settings and separate user and plugin installations. Before applying, check shared resources for surviving clients and resolve any retained skill’s dependency on a file marked for removal. Verify the remaining clients afterward.
+
+Expect `check` to report `detached` with exit 0 only after the last client leaves and no owned entries or interrupted transactions remain. Follow reported recovery steps for `action-needed`. A reinstall hint requires a separate decision.
 
 Keep project-specific workflow behavior in a [project overlay](docs/project-overlay.md),
 `.rpi/project/<skill>.md`. Each project workflow reads it when present; install, update

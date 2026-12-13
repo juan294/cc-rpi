@@ -35,13 +35,14 @@ User
  │                       └── Interactive Q&A with user
  │
  ├── rpi-implement  ─────► Implementation Orchestrator
- │                       ├── Implementer subagents (up to 3)
- │                       ├── Reviewer subagent (plan compliance)
- │                       ├── /simplify (native — code quality)
- │                       └── /batch (optional — bounded current-phase assignments)
+ │                       ├── Local implementation or up to 3 independent implementers
+ │                       ├── Independent review of behavior, preservation, recovery and plan
+ │                       ├── Repair and repeat review until approved
+ │                       └── Claude /simplify or Codex codex-simplify, then verify
  │
  ├── rpi-validate  ──────► Validation Orchestrator
- │                       └── Research subagents (for verification)
+ │                       ├── Behavior verdict for each requested phase
+ │                       └── Standards verdict with plan compliance when approved
  │
  └── rpi-describe-pr  ───► PR Description Generator
 ```
@@ -248,35 +249,26 @@ When things go wrong during any phase, follow these decision trees instead of gu
 
 ```
 Research quality issue detected
-├── Findings contain opinions/suggestions?
-│   └── Strip them. Re-run the offending subagent with stricter documentarian prompt.
-├── Missing file:line references?
-│   └── Re-run the subagent. "Every claim needs file:line. No exceptions."
-├── Key areas not covered?
-│   └── Spawn targeted subagents for the missing areas. Don't redo everything.
-├── Fundamentally wrong understanding?
-│   └── Throw it out entirely. Start a fresh rpi-research with more specific steering.
-└── Open questions block planning?
-    └── Present them to the user. Get answers before proceeding to rpi-plan.
+├── Opinions or recommendations in descriptive research?
+│   └── Separate them from observed facts. Use rpi-assess for requested evaluation.
+├── Missing references or coverage?
+│   └── Verify the sources. Fill gaps directly or delegate a bounded check.
+├── Wrong premise?
+│   └── Reopen the affected question. Keep evidence that still applies.
+└── Open question blocks planning?
+    └── Check available evidence before asking the owner for a decision.
 ```
 
 ### Plan Doesn't Match Reality During Implementation
 
 ```
 Mismatch discovered mid-implementation
-├── Minor: file moved/renamed since plan was written?
-│   └── Fix the reference. Note the correction in the plan file. Continue.
-├── Moderate: API/interface differs from what plan assumed?
-│   └── STOP. Report: Expected [X], Found [Y], Why it matters.
-│       ├── User says "adapt the plan" → update plan file, continue
-│       └── User says "go back to research" → reopen the disputed question with rpi-research
-├── Major: the approach won't work (wrong architecture, missing dependency)?
-│   └── STOP. Do NOT attempt a workaround.
-│       Report what you found and why the plan can't proceed.
-│       User decides: revise plan, new research, or abandon.
-└── Tests reveal the plan's assumptions were wrong?
-    └── STOP. Present the failing test with explanation.
-        The plan needs revision before more code is written.
+├── Moved file, changed interface or failed assumption?
+│   └── Trace the callers and reproduce the discrepancy. Record its impact.
+├── Routine correction within approved scope?
+│   └── Record the adjustment before dependent work. Repeat affected checks.
+└── New scope, architecture or unsafe trade?
+    └── Pause dependent work. Present the evidence and decision to the owner.
 ```
 
 ### CI Fails After an Authorized Push

@@ -1171,7 +1171,7 @@ cd /Users/you/projects/old-name/src
 
 **Symptom:** `pnpm create next-app@latest .` fails with "The directory contains files that could conflict: .claude/, CLAUDE.md, README.md". The scaffolder lists the conflicting files and aborts without creating the project.
 
-**Root cause:** Project scaffolding tools (`create-next-app`, `create-react-app`, `create-vite`, `create-astro`, etc.) require an empty or nearly-empty directory. The agent creates project configuration files (CLAUDE.md, `.claude/`, README.md, `.gitignore`) BEFORE running the scaffolder, then the scaffolder detects existing files and refuses to proceed. This commonly happens during `/bootstrap` when the agent sets up the RPI config files as a first step instead of last.
+**Root cause:** Project scaffolding tools (`create-next-app`, `create-react-app`, `create-vite`, `create-astro`, etc.) require an empty or nearly-empty directory. The agent creates project configuration files (CLAUDE.md, `.claude/`, README.md, `.gitignore`) BEFORE running the scaffolder, then the scaffolder detects existing files and refuses to proceed. This commonly happens during `/rpi-bootstrap` when the agent sets up the RPI config files as a first step instead of last.
 
 **Correct approach — always do this:**
 ```bash

@@ -57,7 +57,7 @@ This means:
 | Docs Analyzer | Yes | No | No | No |
 | Web Researcher | Yes | No | No | Yes |
 | Implementer | Yes | Yes | Yes | No |
-| Reviewer | Yes | Yes (plan edits only) | Yes (tests only) | No |
+| Reviewer | Yes | No | Yes (assigned checks only) | No |
 
 The table describes role permissions, not a fixed provider tool list. Read-only
 shell inspection is allowed when needed to answer an investigation; grant
@@ -90,7 +90,7 @@ These are responsibility options, not fixed model instances or native type names
 | Docs Locator / Analyzer | Research | Read-only findings | Locate and interpret historical evidence |
 | Web Researcher | Research / Assess | Sourced findings | Verify current primary sources and label inferences |
 | Implementer | Implement | Assigned files and tests | Execute the current phase contract |
-| Reviewer | Implement | Findings and assigned test evidence | Independently verify plan compliance |
+| Reviewer | Implement | Findings and assigned test evidence | Check requested behavior, preservation, recovery, plan and standards independently |
 | Audit specialist | Pre-launch | Domain findings | Cover the assigned required audit domains |
 
 Every assignment states objective, permitted actions, owned files, evidence/output,
@@ -114,13 +114,12 @@ the three lenses do not require three instances. Codex uses `codex-simplify`.
 Standalone cleanup reruns invalidated checks; parent-owned cleanup returns exact
 changed scope and invalidated evidence to the parent acceptance gate.
 
-**Where it runs in RPI:**
-- **Implement (Phase 3)** — after the reviewer subagent approves plan compliance, before automated verification. This separates concerns: reviewer checks "does the code match the plan?", `/simplify` checks "is the code good?"
-- **Pre-launch** — after the audit report, as the first fix action for code quality blockers/warnings
-- **Validate (Phase 4)** — when code quality findings surface
-- **Standalone** — anytime after significant code changes
+**Where it runs in RPI**
 
-**Relationship to our reviewer subagent:** Complementary, not a replacement. The reviewer checks plan compliance (did you implement what was specified?). `/simplify` checks code quality (is the implementation clean?). Run the reviewer first, then `/simplify`.
+- **Implementation and remediation.** Give the independent reviewer the request and actual diff first. Repair findings and repeat review until approved. Simplify the complete change before final verification.
+- **Pre-launch.** Audit without repairing. Record post-audit simplification findings alongside the validated report and coverage record. Preserve both originals for remediation.
+- **Validation.** Return findings to the authorized implementer. Validation alone permits no product or test edits.
+- **Standalone.** Review the requested range and rerun checks affected by the cleanup.
 
 #### `/batch`
 
@@ -587,7 +586,7 @@ Human review belongs at the highest-leverage points. A bad line of research can 
 2. **Implementation plan** — Human reviews and approves before any code is written.
 3. **Generated code** — Automated verification (tests, types, lint) is primary. Human spot-checks.
 
-Invest review time at the top of the cascade, not the bottom. Once a plan is approved and tests pass, the code is trusted.
+Invest review time at the top of the cascade, not the bottom. Verify the requested behavior independently even when the approved plan and tests agree.
 
 #### Time-Bounded Autonomy
 

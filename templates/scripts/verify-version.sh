@@ -1,26 +1,17 @@
 #!/usr/bin/env bash
 # verify-version.sh -- keep every hand-maintained version string in agreement.
 #
-# CHANGELOG.md is the source of truth: its newest released `## [X.Y.Z]` header
-# is the version this repo currently claims to be. Every other version string is
-# hand-maintained, which is why they drift -- this repo has repeatedly shipped
-# with the README badge and the plugin manifests one to two releases stale.
-#
-# /release hardened the PROMPT against that (a mandatory `git grep` before and
-# after the bump). This script is the Tier 1 backstop: counts have had a
-# mechanical CI gate since verify-counts.sh, and version strings now have one
-# too, so a release done by hand or by an agent that skimmed the instructions
-# still cannot ship stale.
+# The newest numbered CHANGELOG.md heading sets the expected version.
+# Run this check during rpi-release, including before publication.
 #
 # Three checks:
 #   1. Declared locations match the CHANGELOG version exactly.
-#   2. The PREVIOUS released version appears nowhere outside CHANGELOG history
-#      -- this is what catches "bumped some files, missed one".
-#   3. The Retirement Ledger does not pre-commit to more than one unreleased
-#      version, and only does so while a release is actually pending.
+#   2. Tracked files outside the exclusions in check 2 omit the prior version.
+#   3. The Retirement Ledger names at most one pending version, and only
+#      when the changelog has an Unreleased section.
 #
-# Usage: templates/scripts/verify-version.sh [--self-test]
-# Exit:  0 = every version string agrees, 1 = drift (see BLOCKED/WHY/FIX)
+# Usage: bash templates/scripts/verify-version.sh
+# Exit:  0 = checks passed, 1 = drift (see BLOCKED/WHY/FIX)
 
 set -euo pipefail
 
@@ -124,21 +115,10 @@ check_version "templates/distribution.json" '"version": *"[0-9]+\.[0-9]+\.[0-9]+
 check_version "templates/adapters/codex-plugin.json" '"version": *"[0-9]+\.[0-9]+\.[0-9]+"' "Codex plugin version" 1
 check_version "templates/adapters/codex-marketplace.json" '"version": *"[0-9]+\.[0-9]+\.[0-9]+"' "Codex marketplace version" 1
 
-# Migration fixtures intentionally preserve old receipt versions; they are
-# inputs to compatibility tests, not declarations of the current product.
-# --- Check 2: the previous version lingers nowhere ---------------------------
-# This is the check that catches a partial bump. After releasing X, any file
-# still naming X-1 outside CHANGELOG history was missed. Illustrative versions
-# in command examples (v1.0.0, v1.2.3) never collide with a real prior release.
-#
-# Excluded, because these record version HISTORY rather than declaring the
-# current version -- naming an old release in them is correct, not stale:
-#   CHANGELOG.md                  -- the history itself
-#   .claude/rules/contributing.md -- the Retirement Ledger's "Retired in"
-#                                    column; check 3 validates those separately
-#                                    against real CHANGELOG releases
-#   docs/                         -- plans and deviation logs describe the
-#                                    release they shipped in
+# --- Check 2: detect partial bumps in tracked files --------------------------
+# Exclude release history, the ledger checked below, docs, lockfiles and
+# migration tests that preserve old receipt versions.
+
 if [[ -n "$PREV_VERSION" ]]; then
   STALE="$(git grep -n -F "$PREV_VERSION" -- \
              ':!CHANGELOG.md' ':!.claude/rules/contributing.md' \

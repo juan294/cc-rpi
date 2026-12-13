@@ -438,17 +438,9 @@ The shared context file (`docs/agents/shared-context.md`) is a cross-agent intel
 Agent reports are internal operational tools. Their commit policy is conditional on repo visibility (Rule #70):
 
 1. **Agents write reports to `docs/agents/`** on disk during overnight runs.
-2. **Reports accumulate historically** — never deleted, always available for review.
-3. **Commit policy depends on repo visibility:**
-   - **Public repos:** `docs/agents/`, `logs/`, and `scripts/agents/` are gitignored. Reports stay local; only code fixes are committed.
-   - **Private repos:** all three directories are tracked. Triage commits reports alongside code fixes as historical artifacts.
+2. **Keep the last complete summary.** A complete scan replaces the triage summary even on a quiet day. The writer saves the previous contents privately for recovery. A failed inventory leaves the last complete summary in place.
+3. **Stage by visibility.** For public or unknown repositories, commit only scoped code fixes. For private or internal repositories, include only reviewed history relevant to the fixes. Stage exact paths and inspect the staged diff. Never stage entire directories, secrets or private recovery files.
 4. **Triage uses content and checkpoint state** (Rule #71). A timestamp alone can miss a backdated report. Keep the durable state with the local project.
-
-The rationale:
-- Public repositories must never expose operational details (security audit findings, internal metrics, agent status).
-- Private repositories benefit from a committed audit trail of what agents found and when.
-- Historical reports remain on disk indefinitely for the operator to review either way.
-- Triage works identically regardless of git tracking — no git status dependency.
 
 ### Detecting repo visibility
 
@@ -459,20 +451,18 @@ gh repo view --json visibility --jq '.visibility'
 # Returns: PUBLIC | PRIVATE | INTERNAL
 ```
 
-Treat `PUBLIC` as "gitignore the operational directories." Treat `PRIVATE` and `INTERNAL` as "track them." If `gh` is unavailable or the repo has no remote, default to gitignoring (fail-safe — never leak by accident).
+If visibility cannot be verified, keep operational output local. A missing remote or failed query leaves visibility unknown.
 
-### `.gitignore` entries (public repos only)
-
-For public repos, add to `.gitignore`:
+### `.gitignore` entries (public or unknown visibility)
 
 ```gitignore
-# Agent operational output (gitignored on public repos; tracked on private repos)
+# Local operational output
 docs/agents/
 logs/
 scripts/agents/
 ```
 
-For private repos, omit these entries — the directories are tracked normally.
+Ignore rules do not protect files already tracked. Check the index before committing. Preserve existing project rules in private and internal repositories.
 
 ## Morning Triage
 
@@ -492,4 +482,4 @@ The blueprint no longer supplies `morning-triage.sh` or `contract-metrics-agent.
 - `lib/agent-utils.sh` copied to `scripts/agents/lib/` (provides env setup, logging, shared context utilities)
 - Project dependencies installed (agents may run test/build commands)
 - `docs/agents/` and `logs/` directories exist (created automatically by `agent-utils.sh`)
-- `docs/agents/`, `logs/`, and `scripts/agents/` gitignored on public repos; tracked on private repos (Rule #70)
+- Check repository visibility and apply the [report commit policy](#report-lifecycle) before staging (Rule #70).

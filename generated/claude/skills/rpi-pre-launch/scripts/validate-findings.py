@@ -11,7 +11,7 @@ import os
 import re
 import sys
 
-# Strict Finding-ID grammar (must match the /remediate consumer regex).
+# Validate finding IDs before rpi-remediate parses the report.
 ID_VALID = re.compile(r"^(AR|FE|BE|PE|DO|SE|QA|UX|AS)-(B|H|M|L|S)[0-9]+$")
 # Loose "looks like someone tried to write a Finding-ID" — used to detect
 # malformed IDs (lowercase, wrong severity letter, etc.) that the consumer

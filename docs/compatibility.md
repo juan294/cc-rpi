@@ -1,10 +1,20 @@
-# Version 2 compatibility evidence
+# Compatibility evidence
+
+## 3.0 local candidate
+
+At `373027a`, Claude Code 2.1.346 and Codex CLI 0.177.4 installed the local plugins in disposable homes with network access disabled. The managers listed 32 Claude skills and 33 Codex skills, including the Codex simplification helper. The installed skill files matched the package and both runtimes passed validation.
+
+Clean and customized 2.2.1 installations upgraded in disposable projects. A stale plan and a conflict left the target unchanged. See the [upgrade procedure](migrations/v3.md) and [candidate record](plans/2026-12-13-cc-rpi-v3-notes.md#phase-7-acceptance-repairs).
+
+These checks establish package discovery and local lifecycle behavior. Model-driven invocation, instruction loading and native approval decisions still need separate checks on 3.0. The earlier workflow results below apply only to the versions tested.
+
+## Version 2 compatibility evidence
 
 This is a version-bound compatibility assessment, not a model benchmark or a
 claim that existing adopter projects have been migrated. The release acceptance
 record is in the [implementation handoff](plans/2026-09-05-cc-rpi-v2-notes.md).
 
-## Evaluated surfaces
+### Evaluated surfaces
 
 | Surface | Evaluated contract | Boundary |
 |---|---|---|
@@ -21,7 +31,7 @@ resource reads and produced artifacts establish invocation. A hook denial must
 leave its execution marker absent, while its allowed control executes. Native
 approval is tested separately from that hook. Registration alone proves neither.
 
-## Models and instructions
+### Models and instructions
 
 Workflow defaults inherit the user's model and effort. Evaluated primary profiles
 were Claude Fable 5.1 with high effort and Codex `gpt-6-astra` with high effort;
@@ -51,7 +61,7 @@ collisions. Retained explicit-only legacy commands display rename notices;
 they do not forward a workflow or add model-facing workflow descriptions.
 Unrecognized owner aliases and instruction content are preserved.
 
-## Evidence limits and migration
+### Evidence limits and migration
 
 Native cases use disposable projects and real client inference. Ambient native
 and account-provided skills are recorded rather than assumed absent. Remote

@@ -12,7 +12,7 @@ Give coding agents a repeatable way to understand a repository, agree on changes
 
 ## Get started
 
-You need Git, Python 3.11 or newer, and Claude Code or Codex. Clone the repository and check the source package.
+You need Git, Python 3.11 or newer, and Claude Code or Codex. The version badge can refer to a release in preparation. After cloning, compare `version` in [the distribution manifest](templates/distribution.json) with the [tested versions](docs/compatibility.md).
 
 ```sh
 git clone https://github.com/juan294/cc-rpi.git
