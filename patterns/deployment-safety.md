@@ -1,6 +1,6 @@
 # Deployment Safety & Resource Efficiency
 
-Every CI run costs money. Every deployment costs money. Every GitHub Actions minute is billed. Every Vercel build minute is billed. Agents must treat these resources with the same care they would treat production data — deliberately, efficiently, and with justification for every action.
+Check the triggers, cost and authority for each external action. CI and deployment can consume paid minutes or quota. Verify locally before requesting a remote run.
 
 This document codifies the lessons from a real production incident where an agent merged 7 Dependabot PRs directly to `main`, triggered 80+ CI runs and 21 Vercel deployments, and took down a live production site for 2+ hours. The total waste: ~60 unnecessary CI runs, ~15 unnecessary deployments, and hours of owner time on manual recovery.
 
@@ -24,8 +24,8 @@ inspection of existing runs and deployments is allowed.
 
 Before touching any branch, the agent must understand what happens when code lands on that branch:
 
-- **Which branches trigger deployments?** (`main` almost always deploys to production)
-- **Which branches trigger CI?** (most branches trigger CI on push)
+- **Which branches trigger deployments?**
+- **Which branches trigger CI?**
 - **What platform hosts the deployments?** (Vercel, AWS, Netlify, etc.)
 - **Would a push create a Vercel Preview?** If so, stop before the push; use only a documented, non-destructive bypass.
 - **What does the CI matrix look like?** (how many workflows run per push?)
@@ -38,12 +38,7 @@ If the agent doesn't know the answers, it must check before merging, pushing, or
 
 When the documented topology deploys production from `main`, a merge/push to it is a production action. Some main-only repositories use it only as canonical source; inspect the actual triggers rather than assuming topology.
 
-This means:
-
-- **Dependabot PRs target `main` by default.** Merging them deploys to production immediately.
-- **"Clean up the PRs" means close or retarget them** — not merge them to production.
-- **The correct workflow for Dependabot:** apply reviewed updates to a local working branch, verify and integrate the combined result locally, then use the authorized release path. Closing/commenting on PRs requires authorization.
-- **"Merge the PRs" is never authorization to deploy to production** unless the user explicitly says "deploy to production" or "merge to main."
+Inspect each dependency PR's base and triggers. Apply reviewed updates to a local working branch, verify and integrate the combined result locally, then use the authorized release path. Closing, commenting on or retargeting a PR requires authority. A request to tidy up PRs grants no production authority.
 
 ---
 
@@ -116,40 +111,17 @@ review instead of creating a paid experiment.
 
 ## Production Incident Recovery Protocol
 
-When production is down, follow this exact sequence. Do not improvise.
+### Check authority and compatibility
 
-### Step 1: Roll Back Immediately
+Confirm incident authority, failed deployment, last good artifact and target. Verify that the earlier artifact can read current data and tolerate completed migrations. If compatibility or permission is uncertain, withhold rollback, preserve logs and escalate with the exact gap. An older binary or a backup alone cannot establish safe recovery.
 
-Within the project's explicitly authorized incident procedure, roll back to the last known good deployment before investigating. Rollback is a production action; ordinary implementation authorization does not include it.
+### Restore and verify
 
-```bash
-# Vercel: use the dashboard or CLI to promote the last working deployment
-vercel rollback  # or promote a specific deployment ID
+Use the authorized incident procedure for that exact compatible artifact. Verify deployment identity, health and critical reads. Keep the failed release and its logs available for diagnosis. Never redeploy broken code to capture logs or create a Preview.
 
-# Or via the Vercel dashboard: Deployments -> find last working -> Promote to Production
-```
+### Repair locally
 
-### Step 2: Investigate on Non-Production
-
-Once production is stable on the rollback:
-
-- Read Vercel function logs for the error
-- Reproduce locally if possible (but remember: local != production)
-- Check the deployment platform's runtime behavior specifically
-
-**Never promote a broken deployment "briefly" to capture logs.** That causes another outage. Use the platform's existing log retention and local reproduction. Never create a Preview.
-
-### Step 3: Fix Forward on `develop`
-
-1. Create the fix in a local task-owned branch/worktree
-2. Run all applicable local gates and deployment preflight
-3. Integrate the complete fix locally and inspect remote triggers
-4. Publish only with explicit production authorization
-5. Inspect the resulting production deployment without a repeated deployment loop
-
-### Step 4: Count the Cost
-
-Every recovery attempt that fails is another billed deployment and another outage window. Before each recovery action, ask: "Am I confident this will work, or am I guessing?" If guessing, stop and think more.
+Reproduce the failure, fix it on an owned local branch and run applicable gates and deployment preflight. Integrate locally. Check triggers, costs and the verified release procedure before any separately authorized production action. Inspect the result without a hosted retry loop.
 
 ---
 
@@ -204,13 +176,13 @@ Agent merges 7 Dependabot PRs one-by-one. Each merge invalidates checks on remai
 
 Agent told to "clean up Dependabot PRs." Interprets this as "merge them." Dependabot PRs target `main`. Each merge triggers a production deployment. One dependency has a production-only bug. Site goes down.
 
-**Fix:** Understand that merging to `main` = deploying to production. Cherry-pick updates to `develop` instead.
+**Fix:** Check the actual deployment triggers. Prepare reviewed changes locally.
 
 ### The Panic Recovery
 
 Production is down. Agent promotes the broken deployment "briefly" to capture logs — site goes down again. Deploys maintenance mode with TypeScript errors — fails. Deploys again with env var issues — fails. Each failed attempt is another billed deployment and another outage window.
 
-**Fix:** Roll back immediately. Investigate on non-production. Fix forward on `develop`. Never improvise recovery.
+**Fix:** Follow the [incident procedure](#production-incident-recovery-protocol). Verify authority and data compatibility before restoring and check critical reads afterward.
 
 ### The Untested Framework Upgrade
 
@@ -230,7 +202,7 @@ Agent merges Next.js minor version bump after CI passes. Build succeeds, tests p
 | Batch dependencies | Verify a combined local batch before integration |
 | Assess risk | Framework upgrades need runtime/packaging tests and preflight |
 | No Previews | Block Preview-triggering pushes; use a documented non-destructive bypass |
-| Roll back first | When production is down, restore service before investigating |
+| Recovery | Withhold rollback without authority or data compatibility. Verify the restored service. |
 | Fix forward | Fix and verify locally, then publish the explicitly authorized release |
 | Count the cost | Track CI runs and deployments — stop if exceeding estimates |
 | Local first | Test locally before pushing; build locally before deploying |

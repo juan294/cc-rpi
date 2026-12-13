@@ -30,6 +30,18 @@ Remove obsolete advice once the replacement is established. Update existing docs
 
 Reopen each changed passage in context. Check links and anchors. Execute safe examples with disposable inputs, compare outputs with the stated result and check that old instructions no longer mislead. Verify the complete diff against the plan and the latest owner edits. Show any unverified step and its effect.
 
+## Format Markdown tables
+
+For Rule 81, use the project's configured table formatter on the affected range or generate rows from structured cell values. Check column count, order, alignment markers, escaped pipes, inline code and links. Compare parsed cell values with the intended change and verify surrounding prose is byte-identical. Optional lint cannot do this formatting. If the structure is ambiguous, keep the original and report the exact table and row.
+
+For example, the middle cell contains an escaped pipe. A Markdown table parser must return three cells. Never split the source on every pipe.
+
+| Result | Filter | Help |
+|:---|:---:|---:|
+| `pass` | left \| right | [Guide](#format-markdown-tables) |
+
+Reject `| pass | left | right | [Guide](#format-markdown-tables) |`. It supplies four cells. Check before rendering because a renderer may silently discard the extra cell.
+
 ## Verify and hand off
 
 Obtain independent review against actual behavior. Missing review blocks acceptance. Repair findings, retain evidence for rejected findings and run native simplify or the Codex helper over the change. When an implementation parent owns the gate, return the exact changes and invalidated checks to that owner.

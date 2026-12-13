@@ -560,14 +560,25 @@ class Task:
 
 
 def recipe_sql():
-    content = (ROOT / 'templates/skills/supabase/SKILL.md').read_text()
-    blocks = re.findall(r'```sql\n(.*?)```', content, re.S)
-    if len(blocks) != 2:
-        raise RuntimeError('Expected both table and default-privilege recipes')
-    sql = (ROOT / 'tests/recipes/access-setup.sql').read_text()
-    sql += '\n' + blocks[1] + '\n' + blocks[0] + '\n'
-    sql += (ROOT / 'tests/recipes/access-assertions.sql').read_text()
-    return sql
+    source = 'templates/skills/supabase/SKILL.md'
+    text = (ROOT / source).read_text()
+    # Extra fenced examples must not disappear just because they use another fence style.
+    openings = re.findall(r'^ {0,3}(?:`{3,}|~{3,})[ \t]*sql(?:\s|$)', text, re.M | re.I)
+    require(len(openings) == 2, f'{source}: expected exactly two SQL blocks')
+    blocks = re.findall(r'^ {0,3}```sql[ \t]*\n(.*?)^ {0,3}```[ \t]*$', text, re.M | re.S)
+    require(len(blocks) == 2, f'{source}: use the two documented SQL fences')
+    table, defaults = blocks
+    require(table.startswith('CREATE TABLE public.notes (') and
+            'ALTER TABLE public.notes ENABLE ROW LEVEL SECURITY;' in table,
+            f'{source}: first SQL block must create public.notes and enable RLS')
+    revocations = ['ALTER DEFAULT PRIVILEGES FOR ROLE postgres' + scope +
+                   ' REVOKE ALL ON TABLES FROM anon, authenticated;' for scope in ('', ' IN SCHEMA public')]
+    require(' '.join(defaults.split()) == ' '.join(revocations),
+            f'{source}: second SQL block must revoke both global and public schema defaults')
+
+    # The skill explains the table first. Its defaults must change before creation.
+    return '\n'.join([(ROOT / 'tests/recipes/access-setup.sql').read_text(), defaults, table,
+                      (ROOT / 'tests/recipes/access-assertions.sql').read_text()])
 
 
 def execute(image_reference, root):
@@ -661,6 +672,8 @@ def execute(image_reference, root):
 
 # (text found in the refusal, why it matters, runnable fix) -- the first match wins.
 EXPLANATIONS = (
+    ('templates/skills/supabase/SKILL.md', 'The recipe applies default privileges before creating the private table.',
+     'restore the two documented SQL examples and run python3 -m unittest discover -s tests -p test_postgres_recipe_lifecycle.py -v'),
     ('HOME is not set', 'Receipts and their locks are private to the owner and live under $HOME, so without it there is no place to prove ownership.',
      'export HOME=/absolute/path/of/the/owner/home    # then run the same command again'),
     ('Receipt is locked by another owner', 'Another --image or --finish run holds this receipt; a second writer could race its cleanup.',

@@ -1,74 +1,24 @@
 ---
 name: "python-rules"
-description: "Python-specific patterns: uv/poetry virtual environments, python -m imports, version pinning, pip restrictions on macOS."
+description: "Diagnose Python import failures, virtual environments, uv version selection and externally managed interpreters."
 ---
 
-# Python Development
+# Python development
 
-## Virtual Environment Runner
+## A required import fails
 
-Wrong -- bare python3 has no project dependencies:
-
-```bash
-python3 scripts/run_analysis.py
-# ModuleNotFoundError: No module named 'pandas'
-```
-
-Right -- use the project's venv runner:
+Probe the failing command's interpreter, working directory and imports together. Set `python` to that interpreter's absolute executable path. If a runner selects it, use the same runner and arguments instead. For a project requiring PyYAML, run this from its root.
 
 ```bash
-uv run python scripts/run_analysis.py
-# Or: poetry run python scripts/run_analysis.py
-# Or: pipenv run python scripts/run_analysis.py
+"$python" -c 'import os, sys; print(sys.executable, sys.version.split()[0], os.getcwd(), flush=True); import yaml; print(yaml.__version__)'
 ```
 
-## Package-Relative Imports
+- If `yaml` is missing, compare the observed interpreter with the project's pin and dependency declarations. Use the existing isolated environment. If dependencies are missing there, use the approved locked setup, such as `uv sync --locked`. Repeat the probe and the original command. Never install globally to make a check pass.
+- If the import works but a project package is missing, check the package root and invocation. A script path can remove package context. Compare `uv run python scripts/etl/transform.py` with `uv run python -m scripts.etl.transform` from the package root when a safe reproduction is available. Use the module form for relative imports. Use `poetry run python`, `pipenv run python` or the explicit virtual environment interpreter when the project selects it.
+- A macOS `externally-managed-environment` error protects the system interpreter. Keep libraries isolated. For a CLI verify provenance and use an approved Homebrew formula or pipx.
 
-Wrong -- direct execution breaks relative imports:
+## uv selects an unexpected version
 
-```bash
-python scripts/etl/transform.py
-# ModuleNotFoundError: No module named 'scripts.etl.utils'
-```
+Compare `.python-version`, `requires-python`, the lockfile and supported CI versions. Check the actual selection with `uv python find --offline --no-python-downloads` and verify the runner's interpreter with the probe above. An unavailable local runtime leaves the check unverified.
 
-Right -- use -m for scripts with package imports:
-
-```bash
-python -m scripts.etl.transform
-```
-
-## Python Version for uv
-
-Select the interpreter from the project's `.python-version`, `requires-python`,
-lockfile, and supported CI matrix. `uv` honors version requests and project
-constraints; it does not simply choose the newest installed Python.
-
-```bash
-cat .python-version
-rg 'requires-python' pyproject.toml
-uv python find
-uv sync --locked
-```
-
-If no project pin exists, establish a compatible version from dependency
-support and the project's CI before using `uv python pin <version>` or
-`uv sync --python <version>`. Do not overwrite an existing pin with a generic
-"stable" version or delete `.venv` to hide a mismatch. See [uv's interpreter
-selection rules](https://docs.astral.sh/uv/concepts/python-versions/).
-
-## pip on macOS
-
-Wrong -- system pip blocked by PEP 668 on macOS:
-
-```bash
-pip3 install httpie
-# error: externally-managed-environment
-```
-
-Right -- use brew for CLI tools, pipx for Python apps:
-
-```bash
-brew install httpie
-# Or for Python-specific apps:
-pipx install httpie
-```
+When no pin exists, determine compatibility from dependencies and CI before selecting a version with `uv sync --python "$version"`. Use `uv python pin "$version"` only for an authorized pin change. Preserve existing pins and environments. See [uv interpreter selection](https://docs.astral.sh/uv/concepts/python-versions/).

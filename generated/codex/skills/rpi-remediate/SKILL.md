@@ -49,7 +49,7 @@ Keep narrow work with the parent. Assign independent units only within the curre
 2. Write a failing regression test first. Cover the failure and the invariant that must survive. For a failed refresh, preserve the saved list and still clear it on a successful empty response. Include executable CI and configuration behavior in TDD. Check non-behavioral documents directly and explain any genuinely untestable change.
 3. Make the smallest repair. Run targeted tests, typechecks and lint sequentially. Preserve each result and the failing and passing evidence. Never weaken a test to pass.
 4. Obtain independent review of the diff, every ID and its invariants. Repair confirmed findings and record evidence for rejected claims. Run native simplify or the Codex simplify helper for reuse, quality and efficiency. Report changed files and invalidated checks to the verification owner. Recheck the affected paths.
-5. Before each local commit verify `git branch --show-current`. Use a factual conventional message with finding IDs and only real issue numbers. Keep working branches local.
+5. Before each local commit verify `git branch --show-current` (Error #48). Use a factual conventional message with finding IDs and only real issue numbers. Keep working branches local.
 
 ## Integrate and report each wave
 
@@ -77,10 +77,10 @@ A nonzero exit, missing decision or unresolved actionable finding blocks complet
 Before removing a wave's worktree, use the project's Git and resource checks. Verify ownership, finish or hand off allocated resources, preserve ignored and untracked plans, reports and evidence, and prove local integration.
 
 ```sh
-git worktree list --porcelain
+git worktree list --porcelain -z
 git -C "$worktree" status --short --untracked-files=all
 git -C "$worktree" ls-files --others --ignored --exclude-standard
-git merge-base --is-ancestor "$branch" "$integration"
+git merge-base --is-ancestor "refs/heads/$branch" "refs/heads/$integration"
 ```
 
 Only after all checks pass and cleanup is authorized, run `git worktree remove "$worktree" && git branch -d "$branch"`. Preserve other worktrees and branches. On uncertainty or refusal retain the work and record the reason, owner and next action.

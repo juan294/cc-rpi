@@ -115,6 +115,6 @@ risk: middleware ordering (rate limit must run before body parsing if body-depen
 
 ## Batch Eligibility
 
-No phases are `[batch-eligible]` — each phase depends on the previous:
+Each phase depends on the preceding one. Mark only independent assignments inside an approved phase `[batch-eligible]`.
 - Phase 2 uses `RateLimiter` created in Phase 1
 - Phase 3 wires the middleware built in Phase 2

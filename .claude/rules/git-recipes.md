@@ -25,14 +25,13 @@ git push origin <named-release-tag>
 
 ## Worktree cleanup
 
-Confirm ownership, integration, and preservation of source, plans, handoffs,
-untracked files and ignored evidence before removing anything:
+Verify ownership, the exact task branch (`branch`), integration, resource disposition and cleanup authority. Preserve source, plans, handoffs and untracked or ignored evidence. Parse the NUL-delimited inventory before any authorized removal.
 
 ```bash
-git worktree list --porcelain
+git worktree list --porcelain -z
 git -C /absolute/path/to/worktree status --short --untracked-files=all
 git -C /absolute/path/to/worktree ls-files --others --ignored --exclude-standard
-git merge-base --is-ancestor <implementation-branch> main
+git merge-base --is-ancestor "refs/heads/$branch" refs/heads/main
 # Only after every precondition above is satisfied:
 git worktree remove /absolute/path/to/worktree && git branch -d <implementation-branch>
 ```

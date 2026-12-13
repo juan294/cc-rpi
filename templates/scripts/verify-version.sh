@@ -157,12 +157,13 @@ fi
 # The ledger records which release each retirement shipped in, and it is written
 # BEFORE that release exists. One pending version is legitimate; two means an
 # earlier pending entry was never reconciled when its release actually shipped.
-if [[ -f "$LEDGER" ]]; then
+if ! LEDGER_VERSIONS=$(python3 -B scripts/check-catalog.py --versions 2>&1); then
+  emit_block "Invalid retirement ledger: $LEDGER_VERSIONS" \
+    "Both rule and error retirements must name a version." \
+    "  Restore both ledger tables in $LEDGER and rerun bash templates/scripts/verify-version.sh."
+  FAILED=1
+else
   RELEASED_LIST="$(released_versions "$CHANGELOG")"
-  LEDGER_VERSIONS="$(
-    awk '/^### Retirement Ledger/{f=1;next} f && /^## /{f=0} f && /^\| *[0-9]+ *\|/' "$LEDGER" \
-      | awk -F'|' '{gsub(/[ v]/,"",$3); print $3}' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -u || true
-  )"
 
   PENDING=""
   REST=$LEDGER_VERSIONS

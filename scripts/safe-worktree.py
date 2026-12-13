@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Remove a named task worktree only after local integration and preservation."""
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -8,18 +9,29 @@ import sys
 
 def remove(repo, worktree, branch, integration):
     def git(*args):
-        return subprocess.check_output(['git', '-C', str(repo), *args], text=True).strip()
+        return subprocess.check_output(['git', '-C', str(repo), *args])
+
     repo, worktree = repo.resolve(), worktree.resolve()
-    records = git('worktree', 'list', '--porcelain').split('\n\n')
-    owned = any(f'worktree {worktree}\n' in record + '\n' and
-                f'branch refs/heads/{branch}\n' in record + '\n' for record in records)
+    task_ref = 'refs/heads/' + branch
+    base_ref = 'refs/heads/' + integration
+    for ref in (task_ref, base_ref):
+        git('check-ref-format', ref)
+    records = git('worktree', 'list', '--porcelain', '-z').split(b'\0\0')
+    expected = {os.fsencode(f'worktree {worktree}'), os.fsencode(f'branch {task_ref}')}
+    owned = any(expected.issubset(record.split(b'\0')) for record in records)
+
     if not owned or branch == integration or worktree == repo:
         raise ValueError('worktree/branch ownership does not match the explicit task target')
     # Include ignored artifacts: a handoff does not become disposable because git ignores it.
     status = git('-C', str(worktree), 'status', '--porcelain', '--untracked-files=all', '--ignored')
     if status:
         raise ValueError('dirty, untracked or ignored artifacts remain; preserve them first')
-    if git('merge-base', branch, integration) != git('rev-parse', branch):
+    tracked = git('-C', str(worktree), 'ls-files', '-v', '-z')
+    if any(entry[:1].islower() or entry.startswith(b'S ') for entry in tracked.split(b'\0')):
+        raise ValueError('index flags can hide edits, inspect git ls-files -v before cleanup')
+    task_commit = git('show-ref', '--verify', '--hash', task_ref).strip()
+    base_commit = git('show-ref', '--verify', '--hash', base_ref).strip()
+    if git('merge-base', task_commit, base_commit).strip() != task_commit:
         raise ValueError('task commits are not integrated into the selected integration branch')
     subprocess.run(['git', '-C', str(repo), 'worktree', 'remove', str(worktree)], check=True)
 

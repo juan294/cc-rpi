@@ -12,14 +12,14 @@ hook implementation. Actual enforcement requires native registration, trust,
 and invocation evidence.
 
 Numbers are permanent and never reused. A gap means **retired**, not missing.
-Retired so far: 67, 69, and 80 -- the ground for each is recorded in the
+Retired so far: 45, 53, 67, 69, and 80 -- the ground for each is recorded in the
 ledger in `.claude/rules/contributing.md`.
 
 ## Shell & Tools [skill:shell-tools]
 
 1. Preserve every verification exit status -> skills/shell-tools
 3. Resolve paths explicitly unless the specific file API promises expansion -> skills/shell-tools
-17. Don't escape operators inside single-quoted jq filters -> skills/shell-tools
+17. Keep `!=` literal inside single-quoted jq and Python expressions -> skills/shell-tools
 19. Isolate an observed blocked write; preserve every batch result -> skills/shell-tools
 22. Re-read directory contents before bulk operations -> skills/shell-tools
 24. Use absolute paths for cross-project commands -> skills/shell-tools
@@ -29,7 +29,6 @@ ledger in `.claude/rules/contributing.md`.
 31. Run `--help` on unfamiliar CLIs before guessing flags -> skills/shell-tools
 34. Diagnose HTTP 403 before changing access strategy -> skills/shell-tools
 36. Write temp scripts instead of mega one-liners -> skills/shell-tools
-45. Don't escape `!=` inside single-quoted strings -> skills/shell-tools
 47. Inspect JSON structure before indexing -> skills/shell-tools
 49. Don't fabricate filesystem paths -> skills/shell-tools
 51. Save curl output before parsing -> skills/shell-tools
@@ -87,19 +86,18 @@ ledger in `.claude/rules/contributing.md`.
 
 ## Multi-Agent [skill:multi-agent]
 
-53. Only the main agent handles git commit/push -> skills/multi-agent
-55. Only the main agent pushes; worktree agents commit -> skills/multi-agent
+55. Coordinator commits shared work, isolated workers may commit locally, one owner integrates and publication needs authorization -> skills/multi-agent
 73. Parallel agents run scoped tests only -> skills/multi-agent
 78. Spawn agents with a terminal condition -> skills/multi-agent
 79. Dedup against repo state before continuing work -> skills/multi-agent
 
 ## Deployment & Resources [skill:deployment-safety]
 
-62. Merging to the production branch IS deploying -> skills/deployment-safety
+62. Verify production triggers before merging -> skills/deployment-safety
 63. Batch verified dependency updates into local integration -> skills/deployment-safety
-64. Every CI run costs money -- count first -> skills/deployment-safety
+64. Count CI runs and check cost before triggering -> skills/deployment-safety
 65. Run local runtime and platform packaging preflights -> skills/deployment-safety
-66. When production is down, roll back first -> skills/deployment-safety
+66. Verify incident authority and data compatibility before rollback -> skills/deployment-safety
 68. Every fallback path must be observable -> skills/deployment-safety
 76. Standardize GitHub repo settings per project -> skills/deployment-safety
 
@@ -153,7 +151,7 @@ ledger in `.claude/rules/contributing.md`.
 
 59. Use `.claude/rules/` with `paths` frontmatter -> methodology/context-engineering.md
 77. No emojis in documentation -> hook: verify-edit.sh
-81. Format markdown tables programmatically -> hook: verify-edit.sh
+81. Format Markdown tables -> skills/rpi-update-docs
 
 ---
 

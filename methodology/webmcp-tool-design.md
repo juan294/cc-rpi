@@ -29,9 +29,9 @@ Because this is the same shape as RPI, the blueprint doesn't need a fourth metho
 
 Four surfaces carry this framework. A maintainer editing one should know what the others own:
 
-- `methodology/webmcp-tool-design.md` (this file) -- why the framework works and how it maps onto RPI. Read once, by a maintainer or during `/bootstrap`.
+- `methodology/webmcp-tool-design.md` (this file) -- why the framework works and how it maps onto RPI. Read once, by a maintainer or during `rpi-bootstrap`.
 - `templates/skills/webmcp/references/tool-design-framework.md` -- the executable step-by-step procedure. Ships downstream, opened on demand mid-task.
-- `templates/skills/webmcp/SKILL.md` -- the tool contract itself, in wrong/right pairs.
+- `templates/skills/webmcp/SKILL.md` -- the tool contract and its registration, validation and recovery example.
 - `templates/rules/webmcp.md` -- the one rule (adapter isolation) that must fire at edit time rather than on request.
 
 ## Rule #92

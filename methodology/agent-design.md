@@ -72,7 +72,7 @@ current native tool schema rather than copying legacy spawn parameters.
 4. **Request file:line references** in every response.
 5. **Delegate only when useful** for independent questions within the current phase; narrow work may stay with the parent.
 6. **Resolve all required results** before final synthesis; missing results are coverage gaps.
-7. **Verify subagent results** — if something seems off, spawn a follow-up.
+7. **Inspect each result.** Verify its evidence before asking for any missing work.
 
 ---
 
@@ -124,19 +124,9 @@ changed scope and invalidated evidence to the parent acceptance gate.
 
 #### `/batch`
 
-**Purpose:** Orchestrate large-scale parallel changes across a codebase.
+Use `[batch-eligible]` for independent assignments inside the current approved phase. For example, two test migrations with disjoint files can run together. A third migration that consumes their output waits. Keep phase boundaries and existing approvals.
 
-**Contract:** Bound independent assignments to the current approved phase,
-distinct files/worktrees and available resources, with at most three implementers.
-One owner integrates local results. Native batch behavior must honor these limits
-and disable automatic push/PR behavior; otherwise use local worktrees directly.
-Existing scope approval is sufficient; no fixed unit count or repeated gate.
-
-**Where it runs in RPI:**
-- **Implement (Phase 3)** — when the plan marks phases as `[batch-eligible]` (independent, no file overlap, no dependency on another phase's output), `/batch` executes them all in parallel instead of sequential phase-by-phase
-- **Standalone** — for migrations, bulk refactors, multi-issue sprints, and any parallelizable work that doesn't need the full RPI cycle (e.g., `/batch migrate all test files from Jest to Vitest`)
-
-**Relationship to Agent Teams:** `/batch` is higher-level. Use its decomposition and worktree isolation only when publication can be disabled; otherwise orchestrate local worktrees directly. Agent Teams give you lower-level control (shared task list, direct messaging between agents). Use `/batch` when the work is clearly decomposable; use Agent Teams when agents need to coordinate.
+Limit simultaneous implementers to independent file sets, available slots, resources and at most three. Use native batch execution only when it honors these limits and automatic push and PR creation are disabled. Otherwise coordinate local worktrees directly. One owner integrates the results. Opted-in Agent Teams can coordinate through their shared task list and messages.
 
 ---
 
@@ -233,95 +223,35 @@ Existing scope approval is sufficient; no fixed unit count or repeated gate.
 
 ## Git Protocol for Multi-Agent Work
 
-When multiple agents operate in parallel (sub-agents, teammates, or `/batch` units), git operations are the primary source of conflicts. These rules prevent wrong-branch pushes, merge conflicts, and orphaned references.
+Follow the [multi-agent procedure](../templates/skills/multi-agent/SKILL.md) for all workers, including teammates and batch units.
 
 ### Central Commit Rule
 
-**One integration owner handles shared-worktree commits and publication.**
-Other agents write only their assigned files. An explicitly assigned isolated
-worktree agent may create local commits; it never pushes its working branch.
-
-| Agent Role | Can Edit Files | Can git commit | Can git push |
-|------------|:-:|:-:|:-:|
-| Main session / Team lead | Yes | Yes | Completed integration branch once, when authorized |
-| Sub-agent (Task tool) | Yes | No | No |
-| Isolated worktree agent | Yes | Yes (local only) | No |
-| Teammate (Agent Teams) | Yes | No — write to task output | No |
-| `/batch` unit | Yes (in worktree) | Yes (local isolated branch) | No |
-
-No agent is exempt from the owner remote budget. Working branches and worktrees stay local; the orchestrator integrates and fully verifies before the single authorized integration push. Never create Vercel Previews.
+Rule 55 assigns commits by worktree. The coordinator alone stages and commits shared changes. An assigned worker in an isolated task-owned worktree may commit its own files locally. Read-only roles remain read-only. One owner integrates all results. No assignment or local commit grants publication authority.
 
 ### Branch Verification Before Every Commit
 
-Before any `git commit`, the agent must run `git branch --show-current`
-and verify the result matches the intended target. This applies even
-when the user said "push to the integration branch" earlier in the
-conversation — git state is the source of truth, not conversation
-memory.
-
-The `guard-bash.sh` hook blocks force-pushes and deletion of protected
-branches as a last line of defense, but verification should happen
-before the commit, not after.
+Run `git branch --show-current` in the verified worktree immediately before each commit. Compare it with the assignment. Stop on a mismatch or detached HEAD and preserve pending edits. Inspect staged scope even when a guard hook is installed.
 
 ### File Ownership for Parallel Agents
 
-When spawning parallel agents, assign distinct file sets to each:
-
-```
-Agent 1: src/auth/*.ts, tests/auth/*.ts
-Agent 2: src/api/*.ts, tests/api/*.ts
-Agent 3: src/utils/*.ts, tests/utils/*.ts
-```
-
-If two agents must touch the same file, run them sequentially or have the second agent read the first agent's output before starting.
+Assign each file to one writer. Group overlapping causes together or serialize the work with explicit ownership transfer. Supply repository-relative paths and identify the worktree separately.
 
 ### Branch Strategy for Agent Orchestration
 
-For complex multi-agent work beyond `/batch`:
+For isolated local branches, verify the agreed base, candidate, branch and owner. Workers run scoped checks. The integration owner inspects each diff and every required independent review before merging local branches sequentially. Run the full suite after each merge and repair failures locally before continuing.
 
-1. Each agent creates a branch: `agent/<task-slug>`
-2. Each agent completes work with passing tests on its branch
-3. The orchestrator merges agent branches into the target branch sequentially
-4. After each merge, run the full test suite — if it breaks, fix before proceeding
-5. Remove only task-owned branches/worktrees after verifying integration and preserving plans, handoffs, ignored evidence and untracked work; retain anything uncertain
-
-This pattern is more complex than central commit but necessary when agents need full git access (e.g., agents running in separate worktrees).
+Use the [Git workflow](../templates/skills/git-workflow/SKILL.md) for cleanup. Verify the NUL-delimited worktree inventory, actual refs, ownership, integrated content, preserved artifacts and resource status. A squash by another session requires explicit evidence linking the source range to the integrated result. Preserve the original branch and retain uncertain worktrees.
 
 ### Parallel Agent Push Strategy
 
-Agents commit locally. The orchestrator reviews each branch, integrates completed
-work locally, and verifies the complete result before any publication.
-
-| Step | Who | What |
-|------|-----|------|
-| 1. Spawn | Orchestrator | Assign bounded tasks with distinct file ownership and local worktrees where needed |
-| 2. Implement | Worktree agents | Write, test and commit locally; no push or PR creation |
-| 3. Integrate | Orchestrator | Review and integrate local commits sequentially, resolving failures locally |
-| 4. Verify | Orchestrator | Run full applicable local CI selection, coverage, typechecks, lint, build and preflight |
-| 5. Publish | Orchestrator | Inspect triggers; push only completed integration once when authorized; no Vercel Previews |
-| 6. Monitor | Assigned monitor | Inspect expected runs for the pushed commit; diagnose failures locally without rerun/re-push loops |
-
-A batch push of many branches still triggers work for each branch. Local
-integration followed by one completed push avoids those paid experimental runs.
-Production publication remains a separate explicitly authorized action.
+Keep working branches local. A single push of multiple branches can still trigger separate remote runs. The integration owner completes the full local gate including coverage, typechecks, lint, build and deployment preflight. Inspect triggers before the one authorized integration push. Never create Vercel Previews. Production requires separate explicit authority. Inspect every expected result on the pushed SHA and diagnose failures locally without rerun or repush loops.
 
 ### Scope Discipline and the Watchdog
 
-The most expensive multi-agent failure is not a wrong fix — it is a **runaway
-agent** that keeps working after its job is done, or a **duplicate agent** that
-redoes work a sibling already committed. Both burn hours and tokens silently.
+The coordinator sets the objective, allowed actions, owned files, evidence, budget, checkpoint and stop condition. Check actual files, commits, pending changes and proof before resuming or reassigning. A missed notification may hide a finished result. Count verified work once, even if its message arrives late.
 
-Three orchestrator obligations prevent it:
-
-| Obligation | Rule |
-|------------|------|
-| **Scoped assignment** | State objective, permitted actions, owned files, evidence/output, resource budget and an explicit terminal condition. Investigations need a question and coverage boundary. |
-| **Progress budget** | Choose checkpoints and resource limits from the task. At a missed checkpoint, inspect progress and coordinate ownership before interrupting; preserve partial work and unresolved evidence. No universal timeout proves an agent is stuck. |
-| **Dedup gate** | Before an agent does or continues work, it checks real repo state (`git log`, `git status`, `grep` for the artifact). If the work already landed on the branch, it stops and reports instead of producing a duplicate. |
-
-This pairs with the central-commit pattern: the main agent owns the watchdog
-because it owns the merge. A worktree agent cannot see its siblings — so the
-orchestrator, not the agent, is responsible for noticing redundant work.
+If evidence is incomplete, inspect activity and agree on ownership before interruption. Preserve partial work. Reassign only the missing scope once the previous writer stops. Resolve each missing or failed independent review with a qualified non-contributor before acceptance.
 
 ---
 
@@ -506,7 +436,7 @@ Beyond individual subagents, teams of parallel agents can tackle complex multi-d
 1. **Read-only auditors.** Audit/investigation agents should never modify files — they report findings. A separate fix step (human or agent) acts on the report.
 2. **Conditional staffing.** Parallelize independent work only when it helps and resources permit. Keep at most three implementers in the current phase; one reviewer may cover compatible audit domains.
 3. **Synthesize before acting.** Collect all agent findings into a single report before deciding what to fix. Prevents conflicting changes.
-4. **Self-healing fallback.** If a sub-agent fails due to permissions or tool errors, the parent agent takes over manually using its own tools.
+4. **Permission failure.** Preserve partial results. The parent may complete authorized work within its own permissions. The author cannot provide the independent review.
 5. **Coverage survives failure.** Inspect failed assignments and complete required evidence locally or reassign with a justified correction. Never mark missing output as passed or abandon a required domain after a fixed retry quota.
 6. **Cross-agent recommendations.** Each agent should note findings that affect another agent's domain (e.g., security reviewer flagging a performance concern).
 
@@ -568,16 +498,16 @@ Claude Code has a native Agent Teams feature that implements the patterns above 
 | **Best for** | Focused tasks where only the result matters | Complex work requiring discussion and collaboration |
 | **Token cost** | Lower (results summarized back) | Higher (each teammate is a separate instance) |
 
-**Rule of thumb:** Use subagents for research and review. Use teams for implementation work that spans multiple files or domains.
+Use subagents for bounded investigations and reviews. Consider opted-in teams where direct coordination between independent workers warrants it.
 
 ### Best Practices
 
-1. **Include full context in spawn prompts** — teammates don't inherit the lead's conversation history. They do read `CLAUDE.md`, skills, and MCP servers from the project.
+1. **Pass verified context.** Give the task, constraints and short pointers to current instructions and evidence. Do not rely on inherited conversation history.
 2. **Break work by file ownership** — each teammate should own a distinct set of files to avoid merge conflicts.
 3. **Size bounded assignments** around coherent ownership, evidence and terminal conditions. No fixed task count is required.
 4. **Preserve native permissions** and existing owner authorization. Optional capability setup is a separate explicit choice; never add broad allows merely to suppress prompts.
-5. **Start with research/review before implementation** — parallel review first, then parallel implementation.
-6. **Monitor and steer** — check in on teammate progress, redirect approaches that aren't working.
+5. **Observe dependencies.** Complete prerequisites before starting dependent work. Require independent review of the actual implementation.
+6. **Check progress.** Inspect the worktree and evidence before responding to an overdue checkpoint.
 
 ### Display Modes
 
@@ -638,7 +568,7 @@ Classify every action by its risk level to determine autonomy:
 | Running tests and linters | Yes | Read-only verification |
 | Writing code per approved plan | Yes | Plan was already human-approved |
 | Creating git branches | Yes | Reversible, local scope |
-| Committing to feature branches | Yes | Reversible, local scope |
+| Committing to feature branches | Within assigned local scope | Coordinator in shared worktrees, assigned author in isolated worktrees |
 | Pushing completed non-production integration | When authorized, after full local gates and trigger inspection | One completed push, no Preview deployments |
 | Creating working-branch PRs | No | Working branches remain local |
 | Adding external PR descriptions | When explicitly authorized | External communication |
@@ -647,7 +577,7 @@ Classify every action by its risk level to determine autonomy:
 | Deploying production | Requires explicit authorization | Production side effects |
 | Creating Vercel Previews | No | Owner remote budget |
 | Modifying CI/CD workflows | Within the approved local scope | Verify locally; remote execution has a separate budget boundary |
-| Deleting owned local branches/worktrees | After integration and preservation checks | Preserve unknown, unmerged and foreign work |
+| Deleting owned local branches/worktrees | Only with authority after preservation, integration and resource checks | Preserve foreign, uncertain and unmerged work |
 
 #### The Quality Cascade Principle
 

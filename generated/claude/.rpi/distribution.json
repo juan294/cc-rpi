@@ -842,7 +842,12 @@
       "scope": "project",
       "selection": "optional",
       "dependencies": [],
-      "resources": [],
+      "resources": [
+        {
+          "source": "templates/skills/macos-rules/references/launchd.md",
+          "destination": "references/launchd.md"
+        }
+      ],
       "former_paths": [
         ".claude/skills/macos-rules"
       ],

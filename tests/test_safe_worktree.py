@@ -29,6 +29,23 @@ class CleanupTests(unittest.TestCase):
         result = self.cleanup()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.work.exists())
+    def test_quoted_path_is_one_record(self):
+        target = self.root / 'embedded "quote" and\ttab'
+        self.git('worktree', 'move', str(self.work), str(target))
+        self.work = target
+        result = self.cleanup()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(target.exists())
+
+    def test_tag_named_like_the_task_branch_cannot_mask_unintegrated_work(self):
+        self.git('tag', 'task')
+        (self.work / 'file').write_text('only on task')
+        self.git('-C', str(self.work), 'commit', '-am', 'unintegrated despite tag')
+        result = self.cleanup()
+        self.assertIn(b'not integrated', result.stderr)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.work / 'file').read_text(), 'only on task')
+
     def test_dirty_and_untracked_preserved(self):
         for name in ['file', 'handoff.md']:
             with self.subTest(name=name):
@@ -38,6 +55,21 @@ class CleanupTests(unittest.TestCase):
                 self.assertIn(b'dirty, untracked or ignored', result.stderr)
                 self.assertEqual((self.work / name).read_text(), 'sentinel')
                 (self.work / 'file').write_text('base')
+    def assert_hidden_changes_preserved(self, flag):
+        self.git('-C', str(self.work), 'update-index', flag, 'file')
+        tracked = self.work / 'file'
+        tracked.write_text('keep hidden changes')
+        result = self.cleanup()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'index flags', result.stderr)
+        self.assertEqual(tracked.read_text(), 'keep hidden changes')
+
+    def test_assume_unchanged_preserved(self):
+        self.assert_hidden_changes_preserved('--assume-unchanged')
+
+    def test_skip_worktree_preserved(self):
+        self.assert_hidden_changes_preserved('--skip-worktree')
+
     def test_ignored_handoff_preserved(self):
         (self.repo / ".git/info/exclude").write_text("handoff.md\n")
         (self.work / "handoff.md").write_text("durable evidence")

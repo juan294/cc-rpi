@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Changed
 
+- Domain guidance distinguishes environment failures, stale tool handles, database privileges and worktree ownership. The symptom index covers all 63 active errors. Retrieve the historical launchd example from the optional macOS skill.
+- The pending v3.0.0 retirement review merges Rule 45 into 17, Rule 53 into 55 and Error 41 into 17. Both quoting examples and both commit ownership cases remain. All other safeguards remain active.
 - Release and CI repair check required events across every page. Release procedures verify recovery against current data and retain project-specific charter requirements. GitHub diagnostics preserve failed reads without blind retries or client upgrades.
 - New audits and repairs use v2 coverage. Missing findings, altered report bytes and incomplete dispositions block acceptance. The 16 sections remain. Older v1 records support inspection only. Documentation updates preserve owner edits and check the changed examples.
 - Triage recognizes its own summary, preserves retries and refreshes a quiet report. Status reconciles requested worktrees. On-demand metrics report counts in JSON v2. The morning and weekly metrics launchers are no longer distributed. Existing owner jobs stay in place.

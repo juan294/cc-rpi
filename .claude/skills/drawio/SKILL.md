@@ -11,8 +11,8 @@ Generate draw.io diagrams as native `.drawio` files. Optionally export to PNG, S
 
 1. **Generate draw.io XML** in mxGraphModel format for the requested diagram
 2. **Write the XML** to a `.drawio` file in the current working directory using the Write tool
-3. **If the user requested an export format** (png, svg, pdf), locate the draw.io CLI (see below), export with `--embed-diagram`, retain the source `.drawio` file alongside the export. If the CLI is not found, keep the `.drawio` file and tell the user they can install the draw.io desktop app to enable export, or open the `.drawio` file directly
-4. **Open the result** — the exported file if exported, or the `.drawio` file otherwise. If the open command fails, print the file path so the user can open it manually
+3. For an export, locate the CLI and use absolute paths. For PNG, SVG and PDF use `--embed-diagram`. JPEG has no editable XML. Retain the editable `.drawio` source on success, missing CLI or export failure.
+4. Open the requested result. Reopen an editable export in draw.io and verify the diagram objects before calling it editable. If opening fails, report the path and failed check.
 
 ## Choosing the output format
 
@@ -34,7 +34,7 @@ If no format is mentioned, just write the `.drawio` file and open it in draw.io.
 | `pdf`  | Yes (`-e`) | Printable, editable in draw.io           |
 | `jpg`  | No         | Lossy, no embedded XML support           |
 
-PNG, SVG, and PDF all support `--embed-diagram` — the exported file contains the full diagram XML, so opening it in draw.io recovers the editable diagram.
+Check the reopened diagram even if the export command returned success. A viewable image alone does not establish editability.
 
 ## draw.io CLI
 
@@ -94,7 +94,9 @@ Use `which drawio` (or `where drawio` on Windows) to check if it's on PATH befor
 ### Export command
 
 ```bash
-drawio -x -f <format> -e -b 10 -o <output> <input.drawio>
+drawio -x -f png -e -b 10 -o "$png" "$source"
+drawio -x -f xml --uncompressed -o "$reopened" "$png"
+drawio -x -f jpg -b 10 -o "$jpeg" "$source"
 ```
 
 **WSL2 example:**
@@ -141,8 +143,7 @@ cmd.exe /c start "" "$(wslpath -w diagram.drawio)"
 - Use a descriptive filename based on the diagram content (e.g., `login-flow`, `database-schema`)
 - Use lowercase with hyphens for multi-word names
 - For export, use double extensions: `name.drawio.png`, `name.drawio.svg`, `name.drawio.pdf` — this signals the file contains embedded diagram XML
-- Retain the editable `.drawio` source after export; verify the export opens
-  and preserves its embedded diagram before describing it as editable.
+- Keep the original source beside each export. A JPEG uses `name.jpg`. Verify editability by reopening the PNG, SVG or PDF and comparing its cell IDs, text and connections with the source.
 
 ## XML format
 

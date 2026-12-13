@@ -121,79 +121,15 @@ check_count "GUIDE.md" 'covers [0-9]+ core audit domains' "$DOMAIN_COUNT" "Audit
 check_count "methodology/agent-design.md" '[0-9]+ core audit domains' "$DOMAIN_COUNT" "Audit domain count (team design)"
 check_count "methodology/cost-monitoring.md" '[0-9]+ core audit domains' "$DOMAIN_COUNT" "Audit domain count (cost guidance)"
 
-# --- No duplicate rule numbers ----------------------------------------------
-DUPES=$(grep -oE '^[0-9]+\.' "$RULES_FILE" | tr -d '.' | sort -n | uniq -d || true)
-if [[ -n "$DUPES" ]]; then
-  emit_block "Duplicate rule number(s) in $RULES_FILE: $DUPES" \
-    "Two rules sharing one number makes cross-references (agent-errors.md, commands, CHANGELOG.md) ambiguous." \
-    "  Renumber the newer rule to one past the current maximum, per .claude/rules/contributing.md's retirement/renumbering guidance."
+# Rule and error IDs have independent retirement ledgers.
+if ! detail=$(python3 -B scripts/check-catalog.py 2>&1); then
+  emit_block "Invalid catalog or retirement ledger: $detail" \
+    "A reused or missing ID breaks permanent references even when totals agree." \
+    "  Compare both catalogs with .claude/rules/contributing.md and run bash templates/scripts/verify-counts.sh again."
   FAILED=1
 fi
 
-# --- Retired numbers agree between the index legend and the ledger -----------
-# The legend answers "why is there a gap at 67?" inline, which is worth a
-# reader's time; the ledger in contributing.md is the authority on WHY. Two
-# statements of the same set is a drift risk, so they are cross-checked rather
-# than one being deleted.
-LEDGER=".claude/rules/contributing.md"
-if [[ -f "$LEDGER" ]]; then
-  # Legend line: "Retired so far: 67, 69, and 80 -- ..."
-  LEGEND_RETIRED=$(
-    grep -oE '^Retired so far:[^-]*' "$RULES_FILE" \
-      | grep -oE '[0-9]+' | sort -n | tr '\n' ' '
-  )
-  # Ledger rows: "| 67   | vX.Y.Z | Merged | ... |"  (placeholder on purpose --
-  # a real version here would look stale to verify-version.sh's sweep)
-  LEDGER_RETIRED=$(
-    awk '/^### Retirement Ledger/{f=1;next} f && /^## /{f=0} f && /^\| *[0-9]+ *\|/' "$LEDGER" \
-      | awk -F'|' '{gsub(/ /,"",$2); print $2}' | sort -n | tr '\n' ' '
-  )
-  if [[ "$LEGEND_RETIRED" != "$LEDGER_RETIRED" ]]; then
-    emit_block "Retired rule numbers disagree: $RULES_FILE legend says [${LEGEND_RETIRED% }], $LEDGER ledger says [${LEDGER_RETIRED% }]" \
-      "A number retired in the ledger but still implied live by the index (or the reverse) makes a gap in the numbering unexplainable, which is exactly what the permanent-numbering convention exists to prevent." \
-      "  Update the 'Retired so far:' line in $RULES_FILE to match the Retirement Ledger table in $LEDGER, or add the missing ledger row with its ground."
-    FAILED=1
-  fi
-fi
 
-# --- Every index destination resolves ---------------------------------------
-# patterns/quick-reference.md is an index: each rule line ends in
-# "-> <destination>". If a destination stops existing, the rule has silently
-# lost its home and no longer loads anywhere. That is the failure mode
-# relocation introduces, so it is checked mechanically.
-UNRESOLVED=""
-# The destinations are collected in a variable, then walked in the shell: no here-string, here-document or process
-# substitution stands between the list and its loop, so a failing producer or temporary directory cannot empty it unseen.
-DESTINATIONS=$(
-  grep -oE '^[0-9]+\..* -> .*$' "$RULES_FILE" \
-    | sed 's/.* -> //' \
-    | tr '+' '\n' \
-    | sed 's/^ *//; s/ *$//' \
-    | sort -u
-)
-REST=$DESTINATIONS
-while [[ -n "$REST" ]]; do
-  case $REST in
-    *$'\n'*) dest=${REST%%$'\n'*}; REST=${REST#*$'\n'} ;;
-    *) dest=$REST; REST='' ;;
-  esac
-  case "$dest" in
-    hook:*) target="templates/hooks/${dest#hook: }" ;;
-    skills/*) target="templates/${dest}/SKILL.md" ;;
-    rules/*|commands/*) target="templates/${dest}" ;;
-    # methodology/ paths are already repo-root-relative, as is anything else.
-    *) target="$dest" ;;
-  esac
-  [[ -e "$target" ]] || UNRESOLVED="$UNRESOLVED
-  $dest -> $target"
-done
-
-if [[ -n "$UNRESOLVED" ]]; then
-  emit_block "Rule index destination(s) do not exist:$UNRESOLVED" \
-    "A rule whose destination is missing has no surface that loads it -- the rule is effectively deleted without going through the retirement ledger." \
-    "  Either restore the destination file, or retire the rule properly per the 'Retiring a Rule or Error' section of .claude/rules/contributing.md and remove its index line."
-  FAILED=1
-fi
 
 if [[ "$FAILED" -ne 0 ]]; then
   exit 1

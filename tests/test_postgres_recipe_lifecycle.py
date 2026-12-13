@@ -325,6 +325,43 @@ class PostgresRecipeLifecycleTests(unittest.TestCase):
     def assert_no_mutations(self, calls):
         self.assertFalse([c for c in calls if c['args'][0] in ('run', 'stop', 'rm', 'pull')])
 
+    def test_invalid_sql_examples_are_refused_before_any_docker_call(self):
+        # Exercise the real CLI against damaged copies of its inputs.
+        skill = self.directory / 'templates/skills/supabase/SKILL.md'
+        skill.parent.mkdir(parents=True)
+        recipe = self.directory / 'tests/recipes/check_postgres.py'
+        recipe.parent.mkdir(parents=True)
+        for source in (RECIPE, RECIPE.with_name('access-setup.sql'), RECIPE.with_name('access-assertions.sql')):
+            shutil.copyfile(source, recipe.parent / source.name)
+        text = (ROOT / 'templates/skills/supabase/SKILL.md').read_text()
+        table, defaults = re.findall(r'```sql\n.*?```', text, re.S)
+        first, rest = text.split(table)
+        middle, last = rest.split(defaults)
+        reversed_text = first + defaults + middle + table + last
+        cases = {
+            'extra block': text + '\n```sql\nSELECT 1;\n```\n',
+            'extra indented block': text + '\n  ```sql\n  SELECT 1;\n  ```\n',
+            'tilde fence': text + '\n~~~sql\nSELECT 1;\n~~~\n',
+            'long fence': text + '\n````sql\nSELECT 1;\n````\n',
+            'spaced info': text + '\n``` sql\nSELECT 1;\n```\n',
+            'wrong order': reversed_text,
+            'missing table': text.replace('CREATE TABLE public.notes', 'CREATE TABLE public.other'),
+            'missing RLS': text.replace('ENABLE ROW LEVEL SECURITY', 'DISABLE ROW LEVEL SECURITY'),
+            'missing global revoke': text.replace('FOR ROLE postgres\n', 'FOR ROLE other\n'),
+            'missing schema revoke': text.replace('IN SCHEMA public', 'IN SCHEMA other'),
+        }
+        for label, damaged in cases.items():
+            with self.subTest(case=label):
+                self.assertNotEqual(damaged, text)
+                skill.write_text(damaged)
+                self.log_path.write_text('')
+                result = subprocess.run([sys.executable, str(recipe), '--image', 'postgres:fixture'],
+                                        env=self.env, cwd=self.directory, text=True, capture_output=True, timeout=15)
+                self.assertEqual(self.calls(), [], 'invalid SQL must stop before Docker inspection')
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn('BLOCKED: Recipe refused:', result.stderr)
+                self.assertIn('templates/skills/supabase/SKILL.md', result.stderr)
+
     def test_success_pins_image_and_exact_container_with_unchanged_sql_and_anonymous_cleanup(self):
         process = self.recipe()
         self.assertEqual(process.returncode, 0, process.stderr)
@@ -339,7 +376,14 @@ class PostgresRecipeLifecycleTests(unittest.TestCase):
             if call['args'][0] in ('exec', 'stop'):
                 self.assertIn(CONTAINER, call['args'])
         blocks = re.findall(r'```sql\n(.*?)```', (ROOT / 'templates/skills/supabase/SKILL.md').read_text(), re.S)
-        expected = (ROOT / 'tests/recipes/access-setup.sql').read_text() + '\n' + blocks[1] + '\n' + blocks[0] + '\n' + (ROOT / 'tests/recipes/access-assertions.sql').read_text()
+        self.assertEqual(len(blocks), 2)
+        table, defaults = blocks
+        self.assertIn('CREATE TABLE public.notes', table)
+        self.assertIn('ALTER TABLE public.notes ENABLE ROW LEVEL SECURITY;', table)
+        self.assertIn('ALTER DEFAULT PRIVILEGES FOR ROLE postgres\n  REVOKE ALL ON TABLES FROM anon, authenticated;', defaults)
+        self.assertIn('ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public\n  REVOKE ALL ON TABLES FROM anon, authenticated;', defaults)
+        expected = '\n'.join([(ROOT / 'tests/recipes/access-setup.sql').read_text(), defaults, table,
+                              (ROOT / 'tests/recipes/access-assertions.sql').read_text()])
         self.assertEqual(self.state()['sql'], expected)
         report = self.result(process)
         self.assertEqual(report['workload']['exit_code'], 0);self.assertEqual(report['cleanup']['status'], 'disposed')

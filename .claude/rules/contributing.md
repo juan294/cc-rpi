@@ -19,7 +19,7 @@ paths:
 
 When new error patterns are discovered during work on ANY project:
 
-1. Add to `patterns/agent-errors.md` following the existing format
+1. Add the next permanent error ID and symptom to both `patterns/agent-errors.md` and `templates/skills/error-patterns/references/error-catalog.md`. Check the error retirement ledger before assigning the number.
 2. Put the rule body in the surface that needs it (a skill, a `.claude/rules/`
    file, or a command), then add a one-line pointer to
    `patterns/quick-reference.md` in the form `N. title -> destination`.
@@ -71,7 +71,7 @@ Retirement procedure:
    `patterns/agent-errors.md`, and `methodology/`.
    **Blocking condition:** if any inbound reference remains, stop and fix
    the references before continuing.
-3. Write the ledger entry below: number, reason, release, replacement.
+3. Write the number, ground, release and replacement in the corresponding ledger below. Keep the rule legend and both error catalogs consistent.
 4. The number is permanently retired and never reused.
 
 Every release runs a retirement review -- "what came out this cycle" is
@@ -82,9 +82,17 @@ quota. Rule IDs and error IDs are separate permanent numbering systems.
 
 | Rule | Retired in | Ground     | Replacement                                    |
 |------|------------|------------|------------------------------------------------|
+| 45   | v3.0.0     | Merged     | Rule #17 covers literal operators in jq and Python. |
+| 53   | v3.0.0     | Merged     | Rule #55 covers shared and isolated commits. |
 | 67   | v1.27.0    | Merged     | Rule #64 -- count CI runs before triggering    |
 | 69   | v1.13.0    | Superseded | Renumbered to #72 (CHANGELOG.md v1.13.0)       |
 | 80   | v1.27.0    | Merged     | Rule #13 (TDD) plus the pre-commit verify gate |
+
+## Error Retirement Ledger
+
+| Error | Retired in | Ground | Replacement |
+|---|---|---|---|
+| 41 | v3.0.0 | Merged | Error #17 covers the Python SyntaxError and the jq parser failure. |
 
 ### v2 Review: Retained and Narrowed (2026-09-05)
 

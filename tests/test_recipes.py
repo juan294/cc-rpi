@@ -50,7 +50,11 @@ class RecipeTests(unittest.TestCase):
                 self.assertEqual(result.stdout.strip(), '9.9.9')
 
     def test_drawio_path_with_spaces_is_data_not_command_substitution(self):
-        recipe = fence('.claude/skills/drawio/SKILL.md', 'On WSL2, use', 'bash')
+        local = [ROOT / client / 'skills/drawio/SKILL.md' for client in ('.claude', '.agents')]
+        self.assertEqual(local[0].read_bytes(), local[1].read_bytes(), 'keep both local export procedures aligned')
+        self.assertIn('Retain the editable `.drawio` source', local[0].read_text())
+        self.assertFalse(list((ROOT / 'generated').rglob('drawio')))
+        recipe = fence(local[0], 'On WSL2, use', 'bash')
         result = subprocess.run(['bash', '-c', recipe + '\nprintf "%s" "$DRAWIO_CMD"'], capture_output=True, text=True, check=True)
         self.assertEqual(result.stdout, '/mnt/c/Program Files/draw.io/draw.io.exe')
         self.assertEqual(result.stderr, '')

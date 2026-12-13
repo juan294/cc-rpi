@@ -1,10 +1,9 @@
 # Known Agent Errors -- Universal Catalog
 
-64 documented error patterns from real recurring issues across projects.
+63 documented error patterns from real recurring issues across projects.
 Each entry: symptom, root cause, correct approach, anti-pattern.
 
-**Note:** This file is the source of truth for error patterns. The condensed
-top-20 reference is distributed to projects via the error-patterns skill.
+The [installed symptom index](../templates/skills/error-patterns/references/error-catalog.md) points to the same permanent IDs. See the [retirement ledgers](../.claude/rules/contributing.md) for merged entries.
 
 For the rule index -- one line per rule, naming the surface that holds it --
 see [quick-reference.md](quick-reference.md).
@@ -151,14 +150,13 @@ See [Node package rules](https://nodejs.org/api/packages.html#determining-module
 
 **Correct approach — always do this:**
 
-Inspect `git worktree list --porcelain`, the target's tracked/untracked/ignored
-files, and its commits. Preserve source changes, curated plans, handoffs and
-needed evidence; establish task ownership and local integration first.
+Inspect `git worktree list --porcelain -z`, the target's tracked/untracked/ignored
+files, and its commits. Preserve source changes, plans, handoffs and evidence. Verify task ownership, integration, resource disposition and explicit cleanup authority first.
 
 ```bash
 git -C /absolute/path/to/worktree status --short --untracked-files=all
 git -C /absolute/path/to/worktree status --short --ignored
-git merge-base --is-ancestor work-branch integration-branch
+git merge-base --is-ancestor refs/heads/work-branch refs/heads/integration-branch
 # Only after the preceding ownership/preservation checks:
 git worktree remove /absolute/path/to/worktree
 git branch -d work-branch
@@ -257,14 +255,13 @@ Do not infer a complete CI pass from one recent run or an empty list.
 
 **Correct approach — always do this:**
 
-Inspect `git worktree list --porcelain`, the target's tracked/untracked/ignored
-files, and its commits. Preserve source changes, curated plans, handoffs and
-needed evidence; establish task ownership and local integration first.
+Inspect `git worktree list --porcelain -z`, the target's tracked/untracked/ignored
+files, and its commits. Preserve source changes, plans, handoffs and evidence. Verify task ownership, integration, resource disposition and explicit cleanup authority first.
 
 ```bash
 git -C /absolute/path/to/worktree status --short --untracked-files=all
 git -C /absolute/path/to/worktree status --short --ignored
-git merge-base --is-ancestor work-branch integration-branch
+git merge-base --is-ancestor refs/heads/work-branch refs/heads/integration-branch
 # Only after the preceding ownership/preservation checks:
 git worktree remove /absolute/path/to/worktree
 git branch -d work-branch
@@ -373,14 +370,13 @@ boundary explicitly.
 
 **Correct approach — always do this:**
 
-Inspect `git worktree list --porcelain`, the target's tracked/untracked/ignored
-files, and its commits. Preserve source changes, curated plans, handoffs and
-needed evidence; establish task ownership and local integration first.
+Inspect `git worktree list --porcelain -z`, the target's tracked/untracked/ignored
+files, and its commits. Preserve source changes, plans, handoffs and evidence. Verify task ownership, integration, resource disposition and explicit cleanup authority first.
 
 ```bash
 git -C /absolute/path/to/worktree status --short --untracked-files=all
 git -C /absolute/path/to/worktree status --short --ignored
-git merge-base --is-ancestor work-branch integration-branch
+git merge-base --is-ancestor refs/heads/work-branch refs/heads/integration-branch
 # Only after the preceding ownership/preservation checks:
 git worktree remove /absolute/path/to/worktree
 git branch -d work-branch
@@ -421,33 +417,27 @@ cd /path/to/worktree && pnpm run test  # ← "command not found"
 
 ---
 
-## Error #17: jq syntax error — shell escaping corrupts filter expressions
+## Error #17: jq syntax error or Python SyntaxError on `\!=`
 
-**Symptom:** `gh pr checks <PR> --json name,state | jq '[.[] | select(.state \!= "SUCCESS")]'` fails with "jq: error: syntax error, unexpected INVALID_CHARACTER" pointing at `\!=`.
+**Symptom** in jq is `syntax error, unexpected INVALID_CHARACTER`. Python reports `SyntaxError: unexpected character after line continuation character`.
 
-**Root cause:** The agent over-escapes the `!=` operator. Inside single-quoted shell strings, `!` is literal — no escaping needed. Adding `\` before `!` passes the literal backslash to jq, which doesn't understand `\!=` as an operator.
+**Cause** is a literal backslash. Inside a single-quoted shell argument the shell passes `!` through. Python interprets the backslash as a line continuation. Check the exact argument before changing the expression.
 
-**Correct approach — always do this:**
+These comparisons both report true.
+
 ```bash
-# Use single quotes and don't escape operators:
-gh pr checks 458 --json name,state | jq '[.[] | select(.state != "SUCCESS")]'
-
-# jq operators need no shell escaping inside single quotes:
-jq '.[] | select(.name != "review")'
-jq '.[] | select(.state == "SUCCESS" or .state == "SKIPPED")'
-
-# If you need shell variable interpolation, use --arg:
-jq --arg val "$SHELL_VAR" '.[] | select(.name == $val)'
+jq -n '1 != 2'
+python3 -c 'print(1 != 2)'
 ```
 
-**Never do this:**
+These fail before evaluating the comparison.
+
 ```bash
-# Don't escape jq operators inside single quotes:
-jq '.[] | select(.state \!= "SUCCESS")'   # ← INVALID_CHARACTER
-jq ".[] | select(.state != \"SUCCESS\")"   # ← fragile double-quote escaping
+jq -n '1 \!= 2'
+python3 -c 'print(1 \!= 2)'
 ```
 
-**Key detail:** Inside single quotes (`'...'`), the shell passes everything literally — no expansion, no escaping needed. Always use single quotes for jq filters.
+Keep the operator literal even in a filter such as `jq '[.[] | select(.state != "SUCCESS")]'`. Pass a shell variable separately with `jq --arg val "$SHELL_VAR" '.[] | select(.name == $val)'`. Put complex Python in a script and run it with the verified project interpreter.
 
 ---
 
@@ -963,7 +953,7 @@ job, inspect actual executable paths, cwd, environment, soft/hard limits,
 non-interactive authentication support and sanitized logs. Select resource
 limits from measured requirements; a shell cannot raise its soft limit beyond
 its hard limit. Configure only necessary environment values and never publish
-credentials. See the example in the macOS skill and scheduled-agent methodology.
+credentials. Check actual output. See the [historical launchd wrapper](../templates/skills/macos-rules/references/launchd.md) and [full plist](../methodology/scheduled-agents.md).
 
 **Never do this:** Treat every job as requiring four identical fixes, require a
 new token when existing authentication works, or use successful terminal
@@ -1050,42 +1040,6 @@ python3 scripts/my_script.py                         # ← works on your machine
 ```
 
 **Key detail:** This applies to any venv-based project, not just `uv`. If the project uses `poetry`, use `poetry run python`. If it uses `pipenv`, use `pipenv run python`. The pattern is: always invoke Python through the project's dependency manager.
-
----
-
-## Error #41: Over-escaping `!=` as `\!=` in inline Python — SyntaxError
-
-**Symptom:** Running inline Python in a shell command produces `SyntaxError: unexpected character after line continuation character` pointing at `\!=`:
-```
-if batch.status \!= 'completed':
-                ^
-SyntaxError: unexpected character after line continuation character
-```
-
-**Root cause:** Same root cause as [Error #17](#error-17-jq-syntax-error--shell-escaping-corrupts-filter-expressions) (jq over-escaping), but in Python. The agent escapes `!=` as `\!=` inside a shell command that runs Python. In Python, `\` is a line continuation character, so `\!` is invalid syntax. Inside single-quoted shell strings, `!` is literal and needs no escaping.
-
-**Correct approach — always do this:**
-```bash
-# Use single quotes for inline Python — no escaping needed:
-python3 -c '
-if batch.status != "completed":
-    print("still running")
-'
-
-# For complex scripts, write to a temp file instead of inline:
-uv run python scripts/check_status.py
-```
-
-**Never do this:**
-```bash
-# Don't escape operators inside single-quoted strings:
-python3 -c 'if batch.status \!= "completed": ...'  # ← SyntaxError
-
-# Don't use double quotes for inline Python (fragile escaping):
-python3 -c "if batch.status != 'completed': ..."    # ← works but breaks with $variables
-```
-
-**Key detail:** This is the Python variant of Error #17. The rule is universal: inside single-quoted shell strings (`'...'`), ALL characters are literal — no escaping is needed or wanted. This applies to jq, Python, awk, sed, and any other language embedded in shell commands.
 
 ---
 
@@ -1290,31 +1244,9 @@ assume a branch name establishes deployment authority.
 
 **Symptom:** Multiple sub-agents or teammates make changes in parallel. When the main agent tries to commit their combined work, there are merge conflicts, overlapping file edits, or orphaned references. In one observed case, 10 parallel agents all succeeded individually but left behind overlapping test files and broken cross-references that required a full cleanup session.
 
-**Root cause:** Sub-agents operate in isolated contexts and don't see each other's changes. When two agents edit the same file (or files that reference each other), the results conflict. The orchestrating agent doesn't enforce file ownership boundaries or centralize git operations.
+**Cause** is overlapping ownership. Inspect actual worktrees, staged paths, diffs and late results before reassigning or committing. Keep independent writes on disjoint paths. In a shared worktree only the coordinator commits. A worker with its own isolated worktree may commit assigned changes locally. One owner reviews every result, integrates locally and runs the full combined gate. Publication requires independent authority.
 
-**Correct approach — always do this:**
-```
-When orchestrating parallel agents:
-1. Break work so each agent owns DISTINCT files — no overlap
-2. Only the main agent handles git commit/push
-3. Sub-agents write changes to working directories or /tmp/agent-<name>/
-4. Main agent reviews all changes for conflicts before committing
-5. Run the full test suite AFTER combining all agent output
-```
-
-**Never do this:**
-```
-# Don't let sub-agents commit independently:
-Sub-agent 1: git add . && git commit -m "fix: agent-1 changes" && git push
-Sub-agent 2: git add . && git commit -m "fix: agent-2 changes" && git push
-# ← Race condition, merge conflicts, overlapping edits
-
-# Don't assume parallel agents produce compatible output:
-# Even if each agent's changes pass tests individually,
-# the COMBINED changes may conflict
-```
-
-**Key detail:** Agent Teams are particularly susceptible because teammates are fully independent Claude Code sessions. They can each commit and push without coordination. The CLAUDE.md rule "only the main agent handles git commit/push" prevents this. For Agent Teams, use the shared task list to track file ownership and prevent teammates from claiming overlapping work.
+Never run `git add .` across concurrent edits or push individual working branches. A green check in one worktree cannot detect another worker's broken reference.
 
 ---
 
@@ -1533,8 +1465,7 @@ authorized deployment when released.
 
 **Correct approach — always do this:**
 
-Use the project's authorized incident rollback procedure to restore a known
-good deployment, then verify service. Read existing logs and reproduce locally.
+Verify the last good artifact can read current data. Withhold an incompatible or uncertain restore. If authorized by the incident procedure, restore the compatible deployment and verify service and critical reads. Read existing logs and reproduce locally.
 Keep repair branches local, complete full gates and platform preflights, and
 obtain any required production authorization for the fixed release. Never
 create Previews or redeploy broken code just to capture logs.

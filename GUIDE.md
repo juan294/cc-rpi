@@ -330,7 +330,7 @@ failure (never exit 0).
 
 ## Further reading
 
-The index contains 92 operational rules with permanent IDs. The distribution
+The index contains 90 operational rules with permanent IDs. The distribution
 manifest owns native component counts.
 
 | Topic | Reference |
@@ -341,8 +341,8 @@ manifest owns native component counts.
 | Testing and release evidence | [testing](methodology/testing.md) |
 | Publication policy | [push accountability](methodology/push-accountability.md) |
 | Model choices and costs | [cost monitoring](methodology/cost-monitoring.md) |
-| 64 documented errors | [error catalog](patterns/agent-errors.md) |
-| Index of 92 rules | [quick reference](patterns/quick-reference.md) |
+| 63 documented errors | [error catalog](patterns/agent-errors.md) |
+| Index of 90 rules | [quick reference](patterns/quick-reference.md) |
 | Current component inventory | [distribution manifest](templates/distribution.json) |
 | Project adaptation | [setup checklist](templates/setup-checklist.md) |
 | Worked examples | [examples](examples/README.md) |
