@@ -136,7 +136,7 @@ for exact source resolution and engine commands.
 | `rpi-brainstorm` | Clarify a vague or greenfield goal into a design brief. |
 | `rpi-tool-design` | Design an agent-facing tool contract and seed evals from concrete role-play. |
 | `rpi-describe-pr` | Prepare a reviewable PR description without implicitly publishing it. |
-| `rpi-pre-launch` | Audit 8 core domains plus applicable agent surfaces. Validate the report against the original findings and keep both the report and its coverage record. |
+| `rpi-pre-launch` | Covers 8 core audit domains plus applicable agent surfaces. Checks the report against the original findings and preserves the report and coverage record. |
 | `rpi-remediate` | Resolve confirmed actionable findings and document evidence-backed rejections or architectural decisions. |
 | `rpi-triage` | Refresh the summary on complete scans, retry failures, carry unresolved decisions and complete authorized local fixes. |
 | `rpi-status` | Resume from requested worktrees, owners and matching proof. Diagnose installation drift, native discovery and trust without starting work. |
