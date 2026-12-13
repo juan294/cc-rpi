@@ -25,7 +25,7 @@ COVERAGE_RETRY_DELAY_SECONDS="${COVERAGE_RETRY_DELAY_SECONDS:-2}"
 case "$COVERAGE_MAX_ATTEMPTS" in ''|*[!0-9]*) fail "COVERAGE_MAX_ATTEMPTS must be a positive integer";; esac
 [ "$COVERAGE_MAX_ATTEMPTS" -ge 1 ] || fail "COVERAGE_MAX_ATTEMPTS must be a positive integer"
 
-BODY=$(REPO="$REPO" TEST_COUNT="$TEST_COUNT" TEST_FILES="${TEST_FILES:-}" \
+SIGNED=$(REPO="$REPO" TEST_COUNT="$TEST_COUNT" TEST_FILES="${TEST_FILES:-}" \
   TESTS_PASSED="${TESTS_PASSED:-}" TESTS_FAILED="${TESTS_FAILED:-}" \
   COVERAGE_PERCENT="${COVERAGE_PERCENT:-}" COVERAGE_PROVIDER="$COVERAGE_PROVIDER" \
   SOURCE_REPOSITORY="$SOURCE_REPOSITORY" SOURCE_COMMIT_SHA="$SOURCE_COMMIT_SHA" \
@@ -49,7 +49,11 @@ const numeric = (name) => {
 };
 if (!/^[0-9a-fA-F]{40}$/.test(env.SOURCE_COMMIT_SHA ?? "")) fail("SOURCE_COMMIT_SHA must be a 40-character SHA");
 if (!/^\d+$/.test(env.COVERAGE_RUN_ID ?? "")) fail("COVERAGE_RUN_ID must be numeric");
-if (!(env.COVERAGE_WORKFLOW_REF ?? "").includes("@refs/heads/")) fail("COVERAGE_WORKFLOW_REF must identify a branch");
+const [workflow, ref, extra] = env.COVERAGE_WORKFLOW_REF.split("@refs/");
+if (!workflow || !ref?.startsWith("heads/") || extra !== undefined) fail("COVERAGE_WORKFLOW_REF must identify a branch");
+if (env.COVERAGE_PROVIDER === "github-actions" && ref !== `heads/${env.SOURCE_TARGET_BRANCH}`) {
+  fail("COVERAGE_WORKFLOW_REF must match SOURCE_TARGET_BRANCH");
+}
 if (!/^[A-Za-z0-9._\/-]{1,200}$/.test(env.SOURCE_TARGET_BRANCH ?? "")) fail("SOURCE_TARGET_BRANCH must identify a branch");
 const reportedAt = new Date(env.COVERAGE_REPORTED_AT ?? "");
 if (!Number.isFinite(reportedAt.getTime())) fail("COVERAGE_REPORTED_AT must be an ISO timestamp");
@@ -73,11 +77,15 @@ const payload = {
     ...(env.COVERAGE_PROVIDER === "local-batch" ? { origin: env.COVERAGE_ORIGIN } : {}),
   },
 };
-process.stdout.write(JSON.stringify(payload));
+const body = JSON.stringify(payload);
+const signature = require("node:crypto").createHmac("sha256", env.COVERAGE_SECRET).update(body).digest("hex");
+process.stdout.write(signature + "\n" + body);
 NODE
 ) || fail "coverage payload validation failed"
 
-SIGNATURE=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$COVERAGE_SECRET" -hex | awk '{print $NF}')
+unset COVERAGE_SECRET
+SIGNATURE=${SIGNED%%$'\n'*}
+BODY=${SIGNED#*$'\n'}
 
 attempt=1
 while [ "$attempt" -le "$COVERAGE_MAX_ATTEMPTS" ]; do

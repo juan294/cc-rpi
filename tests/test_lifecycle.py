@@ -744,23 +744,88 @@ class TransactionTests(unittest.TestCase):
         resolved = adopters.subprocess.run(resolve, capture_output=True, text=True)
         self.assertEqual(resolved.stdout.strip(), self.base_revision)
 
-    def test_apply_without_a_usable_plan_names_the_path_and_a_runnable_repair(self):
-        why, fix = self.blocked(self.invoke('apply'))
-        self.assertIn('--plan', why)
-        self.assertIn('--output', fix)
+    def test_apply_without_a_usable_plan_never_substitutes_another_request(self):
+        self.apply_ready('install', '--harness', 'claude')
+        other = self.workspace / 'other'
+        other.mkdir()
+        plan, path = self.plan('install', '--target', other)
+        self.assertEqual(plan['status'], 'ready')
+        saved = self.write(self.project, '.rpi/local/plans/unrelated.json', path.read_text())
         missing = self.plans / 'never-created.json'
-        why, fix = self.blocked(self.invoke('apply', '--plan', missing))
-        self.assertIn(str(missing), why)
-        self.assertIn('--output', fix)
-        self.apply_ready()
-        saved = self.write(self.project, '.rpi/local/plans/update-saved.json', '{}')
-        why, fix = self.blocked(self.invoke('apply', '--plan', missing, '--target', self.project))
-        self.assertIn(shlex.join(['--plan', str(saved.resolve())]), fix)  # The newest saved plan nearby.
-        self.assertIn('--action update', fix)  # An existing installation is updated, never re-installed or widened.
         broken = self.write(self.plans, 'broken.json', '{"not": "a plan"')
-        why, fix = self.blocked(self.invoke('apply', '--plan', broken))
-        self.assertIn(str(broken), why)
-        self.assertIn('create a new plan', fix)
+        invalid = self.write(self.plans, 'invalid.json', '{}')
+        before = self.snapshot(include_local=True)
+        for requested in (None, missing, broken, invalid):
+            with self.subTest(requested=requested):
+                args = ('--plan', requested, '--target', self.project) if requested else ()
+                why, fix = self.blocked(self.invoke('apply', *args))
+                self.assertIn(str(requested) if requested else '--plan', why)
+                self.assertNotIn(saved.name, fix)
+                self.assertNotIn(' apply ', fix)
+                self.assertNotIn('--action ', fix)
+                self.assertIn('reviewed', fix)
+                self.assertIn('--output', fix)
+                help_command = shlex.split(fix.split('see ', 1)[1])
+                self.assertEqual(help_command[-2:], ['plan', '--help'])
+                help_result = adopters.subprocess.run(help_command, capture_output=True, text=True)
+                self.assertEqual(help_result.returncode, 0, help_result.stderr)
+                self.assertIn('--action', help_result.stdout)
+                self.assertEqual(self.snapshot(include_local=True), before)
+                self.assertFalse(any(other.iterdir()))
+
+    def test_unusable_plan_selection_cannot_widen_the_recovery(self):
+        plan, path = self.plan('install', '--harness', 'codex')
+        for change in ({'harnesses': []}, {'harnesses': 'codex'}, {'harnesses': ['codex', 'codex']},
+                       {'harnesses': ['other']}, {'action': 'remove'}, {'scope': 'unknown'},
+                       {'route': 'other'}, {'target': None}, {'scope': 'user'}):
+            with self.subTest(change=change):
+                path.write_text(json.dumps({**plan, 'request': {**plan['request'], **change}}))
+                why, fix = self.blocked(self.invoke('apply', '--plan', path))
+                self.assertIn('plan --help', fix)
+                self.assertNotIn('--harness', fix)
+                self.assertNotIn(' apply ', fix)
+                self.assertFalse(any(self.project.iterdir()))
+
+    def test_stale_user_plan_checks_the_same_installation(self):
+        source = self.source / 'templates/distribution.json'
+        manifest = json.loads(source.read_text())
+        manifest['components'][0]['scope'] = 'user'
+        source.write_text(json.dumps(manifest))
+        state, claude, codex = [self.workspace / name for name in ('user-state', 'user-claude', 'user-codex')]
+        scope = ('--scope', 'user', '--state-root', state, '--target', state, '--harness', 'codex',
+                 '--claude-skill-root', claude, '--codex-skill-root', codex)
+        plan, path = self.plan('install', *scope)
+        self.assertEqual(plan['status'], 'ready')
+        late = self.write(codex, 'rpi-plan/SKILL.md', 'Owner change.\n')
+        result = self.invoke('apply', '--plan', path)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        command = shlex.split(json.loads(result.stdout)['fix'].split('then run ', 1)[1])
+        self.assertEqual(command[2], 'check')
+        for option, value in zip(scope[::2], scope[1::2]):
+            self.assertIn(option, command)
+            self.assertEqual(command[command.index(option) + 1], str(value))
+        self.assertEqual(command[command.index('--route') + 1], 'direct')
+        checked = self.invoke(*command[2:])
+        self.assertEqual(checked.returncode, 2, checked.stderr)
+        self.assertIn('rpi-plan/SKILL.md', [item['destination'] for item in json.loads(checked.stdout)['conflicts']])
+        self.assertEqual(late.read_text(), 'Owner change.\n')
+        self.assertFalse(state.exists())
+
+    def test_stale_project_plan_keeps_its_route_and_clients(self):
+        for harness, route in (('both', 'direct'), ('claude', 'plugin')):
+            with self.subTest(harness=harness):
+                _, path = self.plan('install', '--harness', harness, '--route', route)
+                changed = self.write(self.project, 'CLAUDE.md', harness)
+                result = self.invoke('apply', '--plan', path)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                command = shlex.split(json.loads(result.stdout)['fix'].split('then run ', 1)[1])
+                self.assertEqual(command[2], 'check')
+                self.assertEqual(command[command.index('--harness') + 1], harness)
+                self.assertIn('--route', command)
+                self.assertEqual(command[command.index('--route') + 1], route)
+                self.assertEqual(command[command.index('--target') + 1], str(self.project))
+                self.assertEqual(changed.read_text(), harness)
+                changed.unlink()
 
     def test_detach_names_a_pre_push_hook_that_invokes_the_removed_gate(self):
         manifest_path = self.source / 'templates/distribution.json'

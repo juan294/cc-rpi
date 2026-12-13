@@ -186,6 +186,22 @@ class AuditContract(unittest.TestCase):
                                      b'Example **Time horizon:** Before launch\n- **Time horizon:** Later')
         self.rejects(self.audit_errors(masked), 'FE-H1', 'horizon')
 
+    def test_only_fields_outside_code_examples_count(self):
+        fields = load('validate-findings')
+        field = b'- **Files:** src/scores.py:12'
+        for example in (b'```markdown\n' + field + b'\n```', b'  ~~~~\n~~~\n' + field + b'\n~~~~~'):
+            with self.subTest(fence=example, genuine=False):
+                report = self.report.replace(field, example)
+                self.assertIn(('FE-H1', 'missing required field: Files'), fields.validate_text(report.decode()))
+                self.rejects(self.audit_errors(report), 'FE-H1', 'Files')
+            with self.subTest(fence=example, genuine=True):
+                report = self.report.replace(field, example + b'\n' + field)
+                self.assertEqual(fields.validate_text(report.decode()), [])
+                self.assertEqual(self.audit_errors(report), [])
+        hidden = self.report + b'\n```markdown\n#### QA-L9 Missed\n```\n'
+        self.assertTrue(fields.validate_text(hidden.decode()))
+        self.rejects(self.audit_errors(hidden), 'QA-L9')
+
     def test_code_examples_cannot_supply_a_clean_audit_or_its_verdict(self):
         clean, self.audit, _ = fixture(empty=True)
         for hidden in (b'```markdown\n' + clean + b'\n```\n',
@@ -279,15 +295,18 @@ class AuditContract(unittest.TestCase):
                     self.repair['results'].append(result(helper, 'tree-2'))
                 self.repair['assignments'][-1]['allowed_actions'].append('write')
                 self.repair['results'][-1].update(actions=['write'], changed_files=['src/scores.py'])
+                self.repair['simplify'] = dict(mode='parent', changed_files=['src/scores.py'], invalidated_checks=[], checks=[])
                 self.rejects(self.repair_errors(), 'independent review')
                 independent = assignment('challenge', 'new-reader', 'reviewer')
                 self.repair['assignments'].append(independent)
                 self.repair['results'].append(result(independent, 'tree-2'))
                 self.assertEqual(self.repair_errors(), [])
 
-    def test_repair_validates_supplied_simplify_scope_and_evidence(self):
+    def test_changed_repair_requires_simplify_scope_and_evidence(self):
+        self.assertEqual(self.repair_errors(), [])
         self.repair['assignments'][0]['allowed_actions'].append('write')
         self.repair['results'][0].update(actions=['write'], changed_files=['src/scores.py'])
+        self.rejects(self.repair_errors(), 'simplify')
         parent = dict(mode='parent', changed_files=['src/scores.py'], invalidated_checks=[], checks=[])
         self.repair['simplify'] = parent
         self.assertEqual(self.repair_errors(), [])

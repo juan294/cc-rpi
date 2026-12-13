@@ -109,6 +109,8 @@ class Report:
                 self.hidden.append(f"{heading[1]}: finding heading must be unindented and outside fences")
             if fence and (line.startswith(("> Generated on ", "- Verdict:")) or re.match(r"^## [0-9]", line)):
                 self.hidden.append("report date, numbered sections and verdict must be outside code fences")
+            if fence or marker:
+                continue
             if line.startswith("> Generated on "):
                 self.generated.append(line)
             if line.startswith(("# ", "## ")):
@@ -243,10 +245,6 @@ def compare_inventory(label, expected, actual):
     return errors
 
 
-def parse_blocks(text):
-    return Report(text).blocks
-
-
 def is_finding_candidate(block):
     """A #### block we should hold to the contract: it either attempts a
     Finding-ID or carries finding fields (so a dropped one is a real loss)."""
@@ -257,7 +255,8 @@ def is_finding_candidate(block):
 
 def validate_text(text):
     """Return a list of (finding-label, reason) violations."""
-    return validate_blocks(parse_blocks(text))
+    report = Report(text)
+    return [("report", error) for error in report.hidden] + validate_blocks(report.blocks)
 
 
 def validate_blocks(blocks):

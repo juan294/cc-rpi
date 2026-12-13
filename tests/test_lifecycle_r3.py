@@ -251,18 +251,19 @@ class MessageTests(R3Base):
         self.assertEqual([p.read_text() for p in (self.project / '.rpi').glob('local.saved.*')], ['x\n'])
 
     def test_an_input_the_engine_did_not_expect_prints_an_accurate_why_and_a_runnable_traceback_command(self):
-        broken = self.plans / 'broken.json'
-        broken.write_text(json.dumps({'schema_version': 1, 'request': {'source': str(self.source), 'target': str(self.project)}}))
+        plan, broken = self.plan()
+        plan['request']['allow_capabilities'] = True  # Valid selection, unexpected value where a list was expected.
+        broken.write_text(json.dumps(plan))
         result = self.invoke('apply', '--plan', broken)
         self.assertEqual(result.returncode, 1, result.stderr)
         why = result.stderr.split('BLOCKED / WHY: ', 1)[1].split(' / FIX:', 1)[0]
-        self.assertRegex(why, r"unexpected KeyError 'scope' at rpi-lifecycle\.py:\d+ in \w+")
+        self.assertRegex(why, r"unexpected TypeError .*at rpi-lifecycle\.py:\d+ in \w+")
         self.assertNotIn('correct the input named above', result.stderr)
         self.assertIn('RPI_TRACEBACK=1', result.stderr)
         command = result.stderr.split('with: ', 1)[1].strip()
         traced = subprocess.run(command, shell=True, capture_output=True, text=True, env={**os.environ, 'CLAUDE_CONFIG_DIR': str(self.workspace / 'x')})
         self.assertIn('Traceback (most recent call last)', traced.stderr)
-        self.assertIn('KeyError', traced.stderr)
+        self.assertIn('TypeError', traced.stderr)
 
     def test_many_conflicts_give_a_bounded_fix_that_keeps_every_kind(self):
         module = wb2.engine_module('rpi-lifecycle')

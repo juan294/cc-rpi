@@ -539,7 +539,7 @@ def hooks(root, native, issues):
 
 
 def topology(root, issues):
-    result = {'git': 'unavailable', 'branch': None, 'commit': None, 'working_tree': 'unavailable'}
+    result = {'git': 'unavailable', 'head_state': 'unavailable', 'branch': None, 'commit': None, 'working_tree': 'unavailable'}
     policy = object_file(root / '.rpi/policy.json', issues)
     branch = policy.get('integration_branch')
     production = policy.get('production_branches')
@@ -549,15 +549,30 @@ def topology(root, issues):
     result['topology_source'] = '.rpi/policy.json; declarative, not authorization' if policy else 'unavailable; branch names alone do not establish production'
     if not shutil.which('git'):
         return result
-    for key, args in [('branch', ['branch', '--show-current']), ('commit', ['rev-parse', '--verify', 'HEAD']),
-                      ('working_tree', ['status', '--porcelain'])]:
+
+    def probe(*args):
         try:
-            process = subprocess.run(['git', '--no-optional-locks', '-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false', '-C', str(root), *args], capture_output=True, text=True, timeout=5)
-            if process.returncode == 0:
-                result['git'] = 'available'
-                result[key] = ('dirty' if process.stdout else 'clean') if key == 'working_tree' else process.stdout.strip() or 'unborn'
+            process = subprocess.run(['git', '--no-optional-locks', '-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false',
+                                      '-C', str(root), *args], capture_output=True, text=True, timeout=5)
         except (OSError, subprocess.TimeoutExpired):
-            pass
+            return None
+        if process.returncode == 0:
+            result['git'] = 'available'
+            return process.stdout.strip()
+        return None
+
+    # "(detached)" in the porcelain header can also be the literal name of a branch.
+    name = probe('branch', '--show-current')
+    result['branch'] = name or None
+    result['commit'] = probe('rev-parse', '--verify', 'HEAD') or None
+    status = probe('status', '--porcelain=v2', '--branch', '--no-ahead-behind')
+    if status is not None:
+        lines = status.splitlines()
+        result['working_tree'] = 'dirty' if any(not line.startswith('# ') for line in lines) else 'clean'
+        if name and not result['commit'] and '# branch.oid (initial)' in lines:
+            result['head_state'] = 'unborn'
+    if result['commit'] and name is not None:
+        result['head_state'] = 'attached' if name else 'detached'
     return result
 
 
@@ -628,10 +643,14 @@ def declared_overrides(text):
         if opening:
             fence = opening[1]
             continue
-        if line.startswith(('# ', '## ')):
+        heading = re.fullmatch(r' {0,3}(#{1,2})(?:[ \t]+(.*))?', line)
+        if heading:
             unknown |= bool(pending)
             pending = 0
-            inside = line.strip() == '## Declared overrides'
+            title = (heading[2] or '').split()
+            if title and not title[-1].strip('#'):
+                title.pop()
+            inside = heading[1] == '##' and title == ['Declared', 'overrides']
         elif inside and line.strip():
             if line.startswith(fields[0]) and pending:
                 unknown = True

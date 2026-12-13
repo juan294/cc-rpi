@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import threading
 import unittest
 
@@ -65,6 +66,37 @@ class CoverageDeliveryTests(unittest.TestCase):
         self.assertEqual(payload['source']['commitSha'], 'a' * 40)
         self.assertEqual(payload['source']['targetBranch'], 'main')
         self.assertNotIn(SECRET, result.stdout + result.stderr + body.decode())
+
+    def test_signing_key_stays_out_of_process_arguments(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for name in ('openssl', 'node', 'curl'):
+                wrapper = Path(directory) / name
+                wrapper.write_text(
+                    '#!/bin/sh\n'
+                    f'case "$*" in *"{SECRET}"*) echo "key in arguments" >&2; exit 1;; esac\n'
+                    'PATH="${PATH#*:}"\n'
+                    f'exec {name} "$@"\n')
+                wrapper.chmod(0o700)
+            result = self.invoke(PATH=directory + os.pathsep + os.environ['PATH'])
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(len(self.requests), 1)
+
+    def test_github_ref_must_match_the_target_before_transport(self):
+        prefix = 'fixture/cc-rpi/.github/workflows/coverage.yml@refs/'
+        for ref in ('heads/topic', 'tags/main', 'heads/topic@refs/heads/main'):
+            with self.subTest(ref=ref):
+                result = self.invoke(COVERAGE_WORKFLOW_REF=prefix + ref)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('COVERAGE_WORKFLOW_REF', result.stderr)
+                self.assertEqual(self.requests, [])
+        result = self.invoke(COVERAGE_WORKFLOW_REF=prefix + 'heads/release/v3', SOURCE_TARGET_BRANCH='release/v3')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(self.requests[-1][2])['source']['targetBranch'], 'release/v3')
+
+    def test_local_batch_preserves_origin_and_separate_target(self):
+        result = self.invoke(COVERAGE_PROVIDER='local-batch', COVERAGE_ORIGIN='fixture', SOURCE_TARGET_BRANCH='release')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(self.requests[-1][2])['source']['origin'], 'fixture')
 
     def test_transient_failure_retries_identical_signed_payload(self):
         self.statuses = [503, 202]

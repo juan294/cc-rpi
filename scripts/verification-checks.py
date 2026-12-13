@@ -169,7 +169,7 @@ def main():
                 "unit-tests": unit_tests}[args.check](root) or 0
     except (OSError, ValueError, ImportError, subprocess.CalledProcessError) as error:
         print(f"BLOCKED / WHY: {error} / FIX: {interpreter_fix(args.root.resolve())}install Git, Bash, ShellCheck, Node, gh; "
-              "python3 -m pip install PyYAML==6.0.3 coverage==7.16.0 uv==0.12.10; then repair missing or invalid inputs", file=sys.stderr)
+              "python3 -m pip install PyYAML==6.0.3 coverage==7.16.0 uv==0.13.15; then repair missing or invalid inputs", file=sys.stderr)
         return 1
 
 

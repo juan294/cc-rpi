@@ -419,6 +419,32 @@ class DiagnosticTests(unittest.TestCase):
         self.assertTrue(item['upstream_changed'])
         self.assertNotIn('project-custom-command', json.dumps(report))
 
+    def test_topology_reports_actual_head_state(self):
+        def git(*args):
+            return subprocess.check_output(['git', '-C', self.project, *args], text=True).strip()
+
+        def observed():
+            report = self.report()['topology']
+            return report['branch'], report['commit'], report.get('head_state'), report['working_tree']
+
+        unavailable = observed()
+        git('init', '-q', '-b', 'trial')
+        initial = observed()
+        git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+            'commit', '-qm', 'Fixture', '--allow-empty')
+        commit = git('rev-parse', 'HEAD')
+        branch = observed()
+        git('checkout', '--detach', '-q', 'HEAD')
+        self.write('late.txt', 'Local work.\n')
+        self.assertEqual(observed(), (None, commit, 'detached', 'dirty'))
+        self.assertEqual(branch, ('trial', commit, 'attached', 'clean'))
+        self.assertEqual(initial, ('trial', None, 'unborn', 'clean'))
+        self.assertEqual(unavailable, (None, None, 'unavailable', 'unavailable'))
+        git('checkout', '-qb', '(detached)')
+        self.assertEqual(observed(), ('(detached)', commit, 'attached', 'dirty'))
+        with patch.dict(os.environ, PATH=''):
+            self.assertEqual(observed(), (None, None, 'unavailable', 'unavailable'))
+
     def test_documented_topology_and_telemetry_presence_are_not_authorization(self):
         self.write('.rpi/policy.json', '{"schema_version":1,"integration_branch":"develop","production_branches":["main"],"remote":"origin"}')
         self.write('.rpi/local/contract-events.jsonl', '')
@@ -630,6 +656,12 @@ class DiagnosticTests(unittest.TestCase):
         unsupported = '### Custom policy\nStock rule (Step 1): "One."\n'
         for body, expected, count in (
                 ('```md\n## Declared overrides\n' + complete + '```\n', 'absent', 0),
+                ('##  Declared overrides\n' + unsupported, 'unknown', 0),
+                (' ## Declared overrides\n' + unsupported, 'unknown', 0),
+                ('## Declared overrides ##\n' + unsupported, 'unknown', 0),
+                ('   ##\tDeclared   overrides ###  \n' + complete + '  ## Notes #\n- Stock rule: ignored', 'recognized', 1),
+                ('~~~md\n  ##  Declared overrides ##\n' + unsupported + '~~~\n', 'absent', 0),
+                ('## Declared overrides##\n' + unsupported, 'absent', 0),
                 ('## Declared overrides\n' + complete * 2 + '## Notes\n- Stock rule: ignored', 'recognized', 2),
                 ('## Declared overrides\n' + complete + unsupported, 'mixed', 1),
                 ('## Declared overrides\n- Stock rule: "One."\n  Override: x\n', 'unknown', 0),

@@ -2132,27 +2132,21 @@ def recorded_harness(args):
 
 
 def blocked_hint(args, reason, fix=None):
-    if fix is None and getattr(args, 'target', None) and Path(args.target).absolute().is_symlink():
+    if fix is None and args.command in ('plan', 'check') and args.target and Path(args.target).absolute().is_symlink():
         real = Path(args.target).absolute().resolve()
         fix = ('the target ' + str(args.target) + ' is a symbolic link to ' + str(real) + ' and the engine never writes through a link; '
                'run the same command against the real path: ' + rerun(drop=('--target', (str(args.target),)), add=('--target', real)))
     if fix is None:
-        target, source, harness = getattr(args, 'target', None), getattr(args, 'source', None), getattr(args, 'harness', None) or 'both'
-        if not target:
-            try:  # Apply and rollback name their installation inside the plan or journal.
-                if getattr(args, 'plan', None):
-                    request = json.loads(Path(args.plan).read_text())['request']
-                    target, source = request['target'], request['source']
-                    harness = request['harnesses'][0] if len(request['harnesses']) == 1 else 'both'
-                elif getattr(args, 'journal', None):
-                    target = json.loads(Path(args.journal).read_text())['roots']['project']
-            except (OSError, ValueError, KeyError, TypeError, IndexError):
-                target = None
-        if target:
-            fix = ('Inspect the local plan/journal conflicts, preserve newer project work, then run ' +
-                   engine_command('check', '--source', source, '--target', target, '--harness', harness))
-        else:
+        try:
+            if args.command == 'rollback':
+                target = json.loads(Path(args.journal).read_text())['roots']['project']
+                check = engine_command('check', '--source', args.source, '--target', target, '--harness', args.harness)
+            else:
+                check = replan_command(args.request, [], None, 'check')
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
             fix = 'Inspect the local plan/journal conflicts and preserve newer project work; ' + journal_fix(args)
+        else:
+            fix = 'Inspect the local plan/journal conflicts, preserve newer project work, then run ' + check
     print('BLOCKED / WHY: ' + reason + ' / FIX: ' + fix, file=sys.stderr)
     return fix
 
@@ -2174,29 +2168,10 @@ def rerun(drop=(), add=()):
     return engine_command(*kept, *add)
 
 
-def plan_first(args, reason):
-    """Apply without a usable plan: the newest saved plan nearby, or how to create one."""
-    target = Path(getattr(args, 'target', None) or Path.cwd()).absolute()
-    saved = sorted((path for path in (target / '.rpi/local/plans').glob('*.json') if path.is_file() and path != args.plan),
-                   key=lambda path: path.stat().st_mtime_ns) if (target / '.rpi/local/plans').is_dir() else []
-    output = target / '.rpi/local/plans' / ('update-' + time.strftime('%Y%m%d-%H%M%S') + '.json')
-    try:  # An existing installation is updated with its recorded harnesses, never widened.
-        recorded = load_state(target.resolve() / '.rpi')
-    except (Conflict, OSError, TypeError, ValueError):
-        recorded = None
-    harnesses = (recorded or {}).get('harnesses') or []
-    scope = (['--action', 'update'] + (['--harness', harnesses[0]] if len(harnesses) == 1 else [])) if recorded else []
-    create = ('create a new plan with ' + engine_command('plan', '--source', args.source.absolute(), '--target', target,
-                                                         *scope, '--output', output) +
-              ' (from the project root it installs into), review it, then run ' + engine_command('apply', '--plan', output))
-    if saved:
-        create = 'apply the newest saved plan with ' + engine_command('apply', '--plan', saved[-1].resolve()) + '; or ' + create
-    return UsageError(reason, create)
-
-
-def argparse_copy(args):
-    import argparse
-    return argparse.Namespace(**vars(args))
+def plan_first(reason):
+    """A missing request cannot identify the intended installation or action."""
+    return UsageError(reason, 'recover the exact reviewed --plan path or confirm the source, target, action, scope and client selection '
+                      'before creating a new plan with a fresh --output path. For options see ' + engine_command('plan', '--help'))
 
 
 def internal_site(error):
@@ -2233,14 +2208,18 @@ def operation_fix(args, error, engine=None):
             return ('--source must be a cc-rpi checkout whose templates/distribution.json and declared sources are valid; point it at the real checkout or run ' +
                     shlex.join([sys.executable, str(Path(__file__).with_name('rpi-distribution.py')), 'validate', '--source', str(Path(args.source).resolve())]))
     if args.command == 'apply':
-        named = argparse_copy(args)
-        try:  # The plan's own request names the project and the source it was made for.
-            request = json.loads(Path(args.plan).read_text())['request']
-            named.target, named.source = Path(request['target']), Path(request['source'])
-        except (OSError, ValueError, KeyError, TypeError):
-            pass
-        return plan_first(named, '').fix + ('; if the plan was not edited this is a defect in the engine: print the full traceback and report it with: RPI_TRACEBACK=1 ' + rerun()
-                                            if isinstance(error, (KeyError, TypeError)) else '')
+        request = args.request
+        try:
+            state = request_roots(request)[1]
+            output = next_plan_output(state, request['action'], args.plan)
+            command = replan_command(request, request.get('allow_capabilities') or [], output)
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
+            fix = plan_first('').fix
+        else:
+            fix = 'confirm the source, target, action and selection in the saved request, then create a new plan with ' + command
+        if isinstance(error, (KeyError, TypeError)):
+            fix += '; if the plan was not edited, report the full traceback with: RPI_TRACEBACK=1 ' + rerun()
+        return fix
     if args.command == 'rollback':
         return journal_fix(args)
     again = 'then run the same command again: ' + rerun()
@@ -2258,15 +2237,28 @@ def cli(engine, args):
         args.command, args.action = 'plan', 'detach'
     if args.command == 'apply':
         if not args.plan:
-            raise plan_first(args, 'apply requires --plan with the path a plan --output saved')
+            raise plan_first('apply requires --plan with the path a plan --output saved')
         try:
             plan = json.loads(args.plan.read_text())
         except OSError as error:
-            raise plan_first(args, 'cannot read plan ' + str(args.plan) + ': ' + (error.strerror or str(error))) from error
+            raise plan_first('cannot read plan ' + str(args.plan) + ': ' + (error.strerror or str(error))) from error
         except ValueError as error:
-            raise plan_first(args, 'plan ' + str(args.plan) + ' is not plan JSON: ' + str(error)) from error
+            raise plan_first('plan ' + str(args.plan) + ' is not plan JSON: ' + str(error)) from error
         if not isinstance(plan, dict) or plan.get('schema_version') != 1 or not isinstance(plan.get('request'), dict):
-            raise plan_first(args, 'plan ' + str(args.plan) + ' is not a schema_version 1 plan with a request')
+            raise plan_first('plan ' + str(args.plan) + ' is not a schema_version 1 plan with a request')
+        request = plan['request']
+        harnesses = request.get('harnesses')
+        if (request.get('scope') not in ('user', 'project') or request.get('action') not in ('install', 'update', 'detach')
+                or request.get('route') not in (None, 'direct', 'plugin')
+                or not isinstance(harnesses, list) or not harnesses or any(h not in engine.HARNESSES for h in harnesses)
+                or len(harnesses) != len(set(harnesses))):
+            raise plan_first('plan ' + str(args.plan) + ' has an invalid action, scope, route or client selection')
+        paths = ['source', 'target']
+        if request['scope'] == 'user':
+            paths.extend(['state_root', *(h + '_skill_root' for h in harnesses)])
+        if any(not isinstance(request.get(key), str) or not Path(request[key]).is_absolute() for key in paths):
+            raise plan_first('plan ' + str(args.plan) + ' lacks absolute source, target or installation paths')
+        args.request = request  # Diagnostics use the exact request read here, even if the file changes later.
         try:
             result = apply_plan(engine, plan, args.fail_after, args.fail_after_rename)
         except Conflict as error:
@@ -2304,6 +2296,7 @@ def cli(engine, args):
                    'state_root': str(args.state_root.absolute()) if args.state_root else None,
                    'claude_skill_root': str(args.claude_skill_root.absolute()) if args.claude_skill_root else None,
                    'codex_skill_root': str(args.codex_skill_root.absolute()) if args.codex_skill_root else None}
+        args.request = request
         replan_after = False
         try:
             recorded = recorded_detached(request) if args.command == 'check' else None

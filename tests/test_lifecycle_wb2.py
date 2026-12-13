@@ -326,20 +326,34 @@ class LockAndInputFixTests(Wb2Base):
                 self.assertEqual(self.invoke('apply', '--plan', path).returncode, 0)
                 self.assertEqual(self.outside.read_bytes(), b'Outside every bound installation root.\n')
 
-    def test_a_hand_edited_plan_is_replaced_by_a_new_plan_not_by_editing_the_source(self):
+    def test_a_hand_edited_plan_without_an_action_cannot_imply_an_install(self):
         broken = self.plans / 'hand-edited.json'
         broken.write_text(json.dumps({'schema_version': 1, 'request': {'source': str(self.source), 'target': str(self.project)}}))
         result = self.invoke('apply', '--plan', broken)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertNotIn('distribution.json', result.stderr)
         self.assertNotIn('rpi-distribution.py validate', result.stderr)
-        self.assertIn('create a new plan with', result.stderr)
-        self.assertIn(shlex.quote(str(self.project)), result.stderr)
+        self.assertIn('plan --help', result.stderr)
+        self.assertNotIn('--target ', result.stderr)
+        self.assertNotIn(' apply ', result.stderr)
         self.assertNotIn('Traceback', result.stderr)
-        command = result.stderr.split('create a new plan with ', 1)[1].split(' (from the project root', 1)[0]
-        created = self.shell(command)  # The printed command makes a plan that applies.
+        self.assertFalse(any(self.project.iterdir()))
+
+    def test_invalid_identifier_keeps_the_reviewed_detach_scope(self):
+        self.apply_ready('install', '--harness', 'claude')
+        plan, path = self.plan('detach', '--harness', 'claude')
+        plan['plan_id'] = 'bad'
+        path.write_text(json.dumps(plan))
+        result = self.invoke('apply', '--plan', path)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn('invalid plan identifier', result.stderr)
+        self.assertNotIn(' apply ', result.stderr)
+        command = result.stderr.split('create a new plan with ', 1)[1].strip()
+        created = self.shell(command)
         output = Path(shlex.split(command)[shlex.split(command).index('--output') + 1])
+        self.assertEqual(json.loads(output.read_text())['request'], plan['request'])
         self.assertEqual(self.invoke('apply', '--plan', output).returncode, 0, created.stdout)
+        self.assertFalse((self.project / '.claude/skills/rpi-plan/SKILL.md').exists())
 
     def test_diagnose_of_a_missing_target_names_the_target_not_the_source_manifest(self):
         result = self.invoke('diagnose', '--target', self.workspace / 'does-not-exist')

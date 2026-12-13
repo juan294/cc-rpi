@@ -1,5 +1,6 @@
 """The prerequisite failure tells the owner which interpreter to put first on PATH."""
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,16 @@ WITHOUT = ('import os, runpy, sys; sys.modules[sys.argv[1]] = None; sys.argv = s
 
 
 class PrerequisiteMessageTests(unittest.TestCase):
+    def test_setup_and_recovery_pin_the_same_patched_uv(self):
+        versions = set()
+        for path in (CHECKS, ROOT / 'CONTRIBUTING.md', ROOT / '.github/workflows/validate.yml',
+                     ROOT / '.github/workflows/coverage.yml'):
+            pins = re.findall(r'uv==(\d+\.\d+\.\d+)\b', path.read_text())
+            self.assertEqual(len(pins), 1, path)
+            versions.add(pins[0])
+        self.assertEqual(len(versions), 1, versions)
+        self.assertGreaterEqual(tuple(map(int, versions.pop().split('.'))), (0, 13, 4))
+
     def run_without(self, module, root):
         return subprocess.run([sys.executable, '-c', WITHOUT, module, str(CHECKS), 'prerequisites', '--root', str(root)],
                               capture_output=True, text=True)

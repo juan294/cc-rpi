@@ -104,7 +104,7 @@ Install the pinned Python dependencies in a task-local environment:
 
 ```bash
 python3 -m venv .rpi/local/venv
-.rpi/local/venv/bin/python -m pip install PyYAML==6.0.3 coverage==7.16.0 uv==0.12.10
+.rpi/local/venv/bin/python -m pip install PyYAML==6.0.3 coverage==7.16.0 uv==0.13.15
 source .rpi/local/venv/bin/activate
 ```
 

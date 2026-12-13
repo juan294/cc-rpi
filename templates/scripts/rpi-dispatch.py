@@ -332,7 +332,7 @@ def validate_acceptance(document, errors, changed_files):
         if not valid:
             errors.append('TDD requires the named regression, RED before GREEN, evidence and current GREEN candidate')
     repair = document.get('phase') == 'remediate' and document['schema_version'] == 2
-    if document.get('phase') == 'simplify' or (repair and 'simplify' in document):
+    if document.get('phase') == 'simplify' or (repair and (changed_files or 'simplify' in document)):
         simplify = document.get('simplify')
         if not isinstance(simplify, dict) or simplify.get('mode') not in ('parent', 'standalone'):
             errors.append('simplify requires mode parent or standalone')
