@@ -24,6 +24,13 @@ permission again. A new architectural decision, destructive scope or publication
 requirement still needs its actual authorization. A supplied release version or
 already-authorized documentation update should not trigger a duplicate question.
 
+### Give the agent the decision it needs
+
+- “Trace the request through the saved and public pages. Which source sets the score on each page?” Ask for an assessment separately if you want alternatives.
+- “Keep the stored score on both pages. Show a test that catches recalculation on either route. Stop after the plan.” A single bounded change can use an inline phase. See the [walkthroughs](examples/README.md).
+- “Finish the approved phases, verify each and merge locally. Prune only this task’s clean, integrated worktree after preserving its records. No push.” Ownership, data and recovery checks still apply.
+- “Restore the badge width only.” Comparing against the live file keeps unrelated edits intact. Asking why another badge disappeared does not authorize restoring it.
+
 ## Installation
 
 For Docker, Supabase and other local task services, follow [resource lifecycle](methodology/resource-lifecycle.md). Project setup records actual lifecycle commands and protected data; the common rule is maintained once in the blueprint and distributed to both harnesses.

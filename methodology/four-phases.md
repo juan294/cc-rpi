@@ -83,7 +83,7 @@ Each RPI phase runs in its own conversation with a fresh context window. Context
 | Transition | What the receiving phase reads |
 |------------|-------------------------------|
 | Research → Plan | The research document. The planner reads it fully, then investigates gaps locally or through bounded assignments. The planner does NOT re-do the research — it trusts the document but verifies claims through code when something seems off. |
-| Plan → Implement | The plan file + phase files. The implementer reads the current phase file and follows it step by step. It does NOT need to read the research document — the plan already distilled research into actionable steps. |
+| Plan → Implement | Read the master, its inline phase or the linked phase files, and the notes. Verify the approved scope and current inputs. |
 | Implement → Validate | The plan file (for success criteria) + git diff + test results. The validator checks the plan's criteria against the actual codebase state. |
 | Any phase → Resume later | A handoff document (see template below). When you pause work mid-phase and resume in a new session, the handoff carries the critical context. |
 
@@ -231,56 +231,11 @@ Research is **NOT done** if:
 
 ## Phase 2: Plan
 
-**Purpose:** Create a detailed, phase-based implementation specification through interactive dialogue.
+Resolve facts in the repository first. Ask the owner only about material decisions the evidence cannot settle. Group independent questions. Wait for a dependent answer, such as the retention period, before selecting storage.
 
-**Process:**
+Keep shared decisions in the master. For a single increment with one acceptance boundary, use an inline `## Phase 1`. For multiple phases link each file and its dependencies. Use [pseudocode](pseudocode-notation.md) for ordering, state, retries and external effects. For each preservation promise identify every actual reader and a failure visible at each. Name a likely follow-up and the code that would own it. Explain why the current design cannot already handle the request before adding a new boundary.
 
-0. **Interview (optional, for large features):**
-   - If the scope is broad or requirements are unclear, have Claude interview you first using the AskUserQuestion tool.
-   - Prompt: "I want to build [brief description]. Interview me about technical implementation, edge cases, and tradeoffs. Don't ask obvious questions — dig into the hard parts I might not have considered."
-   - Continue until all key decisions are captured, then proceed to context gathering.
-   - This front-loads alignment and surfaces hidden complexity before any code investigation.
-
-1. **Context gathering:**
-   - Read ALL mentioned files completely (tickets, docs, configs).
-   - Delegate bounded research only when useful to find relevant code, patterns, and historical docs.
-   - Read controlling and directly mentioned files fully; inspect other implementation to the required depth and reuse unchanged prior reads.
-   - Present informed understanding with focused questions (only ask what code investigation can't answer).
-
-2. **Research & discovery:**
-   - If user corrects a misunderstanding, verify the correction through code — don't just accept it.
-   - Use bounded independent investigations when they add useful evidence.
-   - Present design options with trade-offs.
-
-3. **Structure development:**
-   - Propose phase outline and get feedback before writing details.
-
-4. **Detailed plan writing:**
-   - Write main plan file + separate file per phase.
-   - Use pseudocode notation (see [pseudocode-notation.md](pseudocode-notation.md)).
-   - Separate automated vs. manual success criteria.
-   - Write a **Stuck states and recovery** section: for every state the change
-     can enter that fails closed, blocks work, or degrades output (a barrier,
-     lock, fallback, disabled path, cached error), state who sees it and what
-     they see, how it ends without insider knowledge, and the
-     recovery-or-disclosure test that proves it. A safety test alone does not
-     close a stuck state.
-   - Write a **Consumer sweep** section whenever the change alters what a
-     shared function, type, cache format or fixture returns or stores: list
-     every caller/writer found by search (test fixtures, E2E helpers and
-     scripts included), with the search command used, and mark each one
-     covered by a phase or explicitly excluded with a reason.
-   - Maximum 3 `[NEEDS CLARIFICATION]` markers; resolve all before finalizing.
-
-5. **Review & iteration:**
-   - Present draft, get feedback, iterate until user is satisfied.
-   - No unresolved questions in the final plan.
-
-**Key principles:**
-- Be skeptical: question vague requirements, identify edge cases early.
-- Be interactive: don't write the whole plan in one shot. Get buy-in at each step.
-- Be thorough: include file:line references, measurable success criteria.
-- Explicitly list what you are NOT doing (prevent scope creep).
+Include a consumer sweep with the search and disposition of each reader, writer and fixture. For each stuck state specify what the operator sees, how to recover and how to show the recovery works. Reconcile revisions with the latest plan and approval before implementation.
 
 ### Phase Completion Criteria
 
@@ -295,14 +250,14 @@ A plan is **done** when:
       consumer-sweep entry covering every caller/writer found by search
 - [ ] Zero `[NEEDS CLARIFICATION]` markers remain
 - [ ] The user has reviewed and approved the plan
-- [ ] Phase files exist for every phase (separate files, not inline)
+- [ ] Each phase is present in the chosen layout and has an acceptance boundary
 
 A plan is **NOT done** if:
 - Any success criterion is subjective ("code should be clean")
 - A phase lacks a coherent dependency, ownership or acceptance boundary; file count alone does not determine its size
 - Dependencies between phases are not documented
 - Manual testing is listed without explaining why automation is impossible
-- Independent phases exist but aren't marked `[batch-eligible]` (check for `/batch` opportunities)
+- A batch crosses phase boundaries or lacks independent ownership within the current phase
 - A stuck state has only a safety test and no recovery-or-disclosure test
 - A shared-contract change lists callers/writers without the search command used, or omits a found caller/writer without a stated reason
 
@@ -310,60 +265,14 @@ A plan is **NOT done** if:
 
 ## Phase 3: Implement
 
-**Purpose:** Execute the approved plan one phase at a time with review gates.
+Start from the approved plan, actual worktree and current notes. Work one authorized phase at a time. Use local worktrees and one integration owner. Batch only independent units inside that phase, with at most three implementers and no automatic publication.
 
-**Process:**
+1. Reproduce the requested failure at the public boundary and check the cause. Change one behavior, then run its paired preservation case at each reader.
+2. Give the request and actual diff to an independent reviewer before explaining the implementation. A reviewer can require a stronger test. Only the assigned implementer edits it. Repair and repeat review until approved.
+3. Run Claude's `/simplify` or Codex's `codex-simplify` for reuse, quality and efficiency across the phase and pending changes. Challenge the decisive test with an executed wrong edit on a copy. Preserve the failing output, restore and rerun. Reuse an equivalent proof on identical inputs.
+4. Run all applicable local gates, keeping each exit. Recheck the combined candidate. Record scope, findings, proof and deviations in the phase notes. Preserve the acceptance boundary unless continuation is authorized.
 
-1. Read the plan completely. Check for existing checkmarks.
-2. Gather necessary context locally or through bounded read-only assignments.
-3. Create a todo list to track progress.
-4. For each phase:
-   - Implement locally or delegate distinct file sets to at most 3 implementers, using fewer when resources or task size warrant. State objective, permitted actions, evidence/output, resource budget and terminal condition.
-   - When done, submit to a **reviewer subagent**.
-   - If reviewer requests fixes -> send back to implementer -> re-review.
-   - Repeat until reviewer approves.
-   - Run ALL automated verification.
-   - Mark phase complete in the plan file.
-   - **Preserve phase acceptance. Continue when already authorized; otherwise request the next required decision.**
-
-**The atomic loop:**
-```
-Implement (atomic change)
-    → Review (subagent — plan compliance)
-    → Fix if needed
-    → Re-review
-    → Approve
-    → /simplify (Anthropic-native code quality pass)
-    → Run verification
-    → Mark complete
-    → Acceptance boundary — continue if already authorized
-```
-
-**Native command integration:**
-
-- **`/simplify` / `codex-simplify`** — review reuse, quality and efficiency after
-  plan-compliance review. Staffing is conditional; all three lenses remain.
-  Standalone cleanup reruns invalidated checks; a parent-owned pass returns
-  exact changed scope and invalidated evidence for the parent gate.
-- **`/batch`** — may execute bounded independent assignments inside the current
-  approved phase, with at most three implementers and one integration owner.
-  Never launch multiple phases automatically or use a mode that publishes PRs.
-  Use local worktrees directly if the native tool cannot honor those limits.
-
-
-
-**If stuck:**
-- Get help from subagents for targeted debugging.
-- If plan doesn't match reality, STOP and present the mismatch clearly:
-  ```
-  Issue in Phase [N]:
-  Expected: [what the plan says]
-  Found: [actual situation]
-  Why this matters: [explanation]
-  How should I proceed?
-  ```
-
-**Reviewer powers:** The reviewer subagent can add tests to the verification checks, strengthening quality.
+If reality contradicts the plan, record the expectation, observation, choice and reason before dependent work. Resolve routine discrepancies locally. Ask when scope, architecture or an unsafe trade needs a new decision.
 
 **A recommendation is a hypothesis, not a work order.** When the work to
 implement comes from an upstream diagnosis — a pre-launch finding, a code
@@ -389,8 +298,8 @@ implement someone else's prescription.
 
 An implementation phase is **done** when:
 - [ ] All files listed in the phase plan are created/modified
-- [ ] The reviewer subagent approves plan compliance (no open fix requests)
-- [ ] `/simplify` has been run on changed files (code quality pass)
+- [ ] Independent review covers both the request and plan, with no open fixes
+- [ ] Simplification covered the whole phase and pending work
 - [ ] Every automated success criterion passes (typecheck, lint, tests)
 - [ ] Checkboxes in the plan file are updated
 - [ ] No unrelated changes are included (atomic scope)
@@ -399,68 +308,19 @@ An implementation phase is **done** when:
 An implementation phase is **NOT done** if:
 - Any automated check fails (even if the failure "looks unrelated")
 - The reviewer subagent identified issues that weren't addressed
-- `/simplify` was skipped (always run it — it's fast and catches real issues)
+- The simplification pass was skipped
 - An out-of-plan change lacks an explained, authorized scope disposition
 
 ---
 
 ## Phase 4: Validate
 
-**Purpose:** Verify the implementation matches the plan and all success criteria pass.
+For each requested phase, review the request against the complete diff independently of the author. Read the plan and notes. If the plan is missing or unapproved, withhold plan compliance. Check the actual release of each resource or its explicit handoff.
 
-**Process:**
+- **Behavior verdict.** Trace what the user sees, preserved behaviors and failure recovery. A shared helper can pass while either route is wrong. Challenge an unrequested difference outside the examples. Explain any inherited defect newly exposed by a changed default.
+- **Standards verdict.** Verify plan compliance where applicable, scope, maintainability, tests, independent review and repository requirements. Check the consumer sweep and recovery evidence. A failed or missing check blocks approval.
 
-1. Locate the plan (provided or discovered via git log).
-2. Gather evidence: git log, git diff, run test suites.
-3. For each phase:
-   - Verify completion status matches reality.
-   - Confirm the plan's stuck-state recovery-or-disclosure tests and
-     consumer-sweep coverage exist and pass.
-   - Run every automated verification command.
-   - Assess manual criteria.
-   - Think about edge cases.
-4. Generate a validation report.
-
-**Validation report structure:**
-
-```markdown
-## Validation Report: [Plan Name]
-
-### Implementation Status
-- [x] Phase 1: [Name] — Fully implemented
-- [!] Phase N: [Name] — Partially implemented
-
-### Automated Verification Results
-- [x] Build passes
-- [ ] Linting issues (details)
-
-### Code Review Findings
-#### Matches Plan
-#### Deviations from Plan
-#### Potential Issues
-
-### Manual Testing Required
-(Only if automation is impossible; explain WHY for each item)
-
-### Recommendations
-```
-
-### Phase Completion Criteria
-
-Validation is **done** when:
-- [ ] Every plan phase has been checked against the actual code
-- [ ] All automated verification commands have been run and results recorded
-- [ ] The plan's stuck-state recovery-or-disclosure tests and consumer-sweep
-      coverage were checked and pass
-- [ ] Deviations from the plan are documented with explanations
-- [ ] The validation report is complete with a clear verdict
-- [ ] Manual testing items (if any) are listed with justification for why automation is impossible
-
-Validation is **NOT done** if:
-- Any automated check was skipped
-- A stuck state's recovery-or-disclosure test, or a plan's consumer-sweep coverage, was not checked
-- Deviations were found but not explained
-- The report omits phases or success criteria from the original plan
+Use only results covering identical inputs and check selection. Run missing checks, give the tested candidate and explain manual limitations. Save both verdicts, findings, evidence and deviations in `docs/agents/validation-report.md`. On repeat review preserve owner edits and dispositions by ID. Report changed findings, unresolved decisions and new regressions. Return repairs to the authorized implementer.
 
 ---
 
@@ -518,23 +378,9 @@ CI failure detected for the exact published commit
 Never weaken tests to hide a valid failure. Preserve every confirmed actionable
 finding and explain any issue that requires a new scope/architecture decision.
 
-### Subagents Disagree or Return Conflicting Results
+### Conflicting or absent results
 
-```
-Conflicting subagent results
-├── Both found different code paths for the same feature?
-│   └── Both may be correct. Synthesize: "Path A handles X, Path B handles Y."
-│       Spawn a follow-up agent to trace which path runs in which scenario.
-├── One says a function exists, another says it doesn't?
-│   └── Trust the one with file:line references. Discard the one without.
-│       If both have references, read the files yourself to resolve.
-├── Different agents recommend conflicting approaches?
-│   └── Research agents shouldn't recommend anything (documentarian rule).
-│       If they did, strip the recommendations. Present the facts to the user.
-└── One agent failed/timed out?
-    └── Use results from successful agents. Re-run the failed one once.
-        If it fails again, proceed without it and note the gap.
-```
+Check each claim against the actual source, active caller and inputs. Two paths may both exist under different conditions. Inspect the work and evidence before retrying a silent assignment. Recover missing coverage locally or reassign it within scope. An absent required result blocks acceptance until recovered. Independent review still needs another reviewer.
 
 ### Scheduled Agent Crashes
 
@@ -557,23 +403,6 @@ Scheduled agent failure
         and a synthesis step.
 ```
 
-### Validation Reveals Major Issues
+### Validation reveals a problem
 
-```
-Validation finds problems
-├── Missing functionality (plan says implemented, code doesn't have it)?
-│   └── Go back to rpi-implement for the affected phase.
-│       Do NOT start a new plan — the plan is correct, execution was incomplete.
-├── Wrong behavior (code does something different from the plan)?
-│   └── Determine: is the plan wrong or the code wrong?
-│       ├── Plan was wrong (edge case not considered) → revise plan, then fix code
-│       └── Code diverged from plan → fix code to match plan
-├── Tests pass but behavior is wrong?
-│   └── Tests are incomplete. Write the missing test (Red), then fix (Green).
-├── Performance/security concern not in the plan?
-│   └── Log it as a finding in the validation report.
-│       User decides whether to address now or defer.
-└── All automated checks pass but something feels off?
-    └── Document the concern specifically. "Feels off" is not actionable.
-        Either write a test that captures the concern or move on.
-```
+Record the failing example and its impact in the report. Withhold approval when a required behavior or check fails. If the plan omitted a case, return it for revision and the necessary decision. For an implementation defect, send the evidence to the authorized implementer to add the failing test, repair the behavior and repeat independent review, simplification and verification. Validation alone never authorizes product or test edits.

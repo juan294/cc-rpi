@@ -5,7 +5,9 @@ A small edit can use a compact paragraph; it does not need a separate document.
 Preserve the artifact as project history under the repository's visibility and
 commit policy before removing an operational worktree.
 
-Record the information needed by a fresh session or the other harness:
+For a single increment read `## Phase 1` in the master if the plan uses that layout. For multiple phases follow the master's file references. Never infer an inline plan from a missing file. On revision read current owner edits and notes first, preserve dispositions by ID and report only changes, unresolved decisions and new regressions.
+
+Keep enough evidence in the repository to find the decision and reproduce the check.
 
 - Objective and approved scope, including any authorized continuation or exact
   release version. Distinguish completed local work from external authorization.

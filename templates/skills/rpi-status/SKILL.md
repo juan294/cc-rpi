@@ -11,7 +11,7 @@ never repairs files, changes native settings, enables services or publishes work
 ## Project orientation
 
 Inspect the current branch, latest commits and working tree with read-only Git
-commands. Read the shared root instructions and current handoff for open items.
+commands. Read root instructions, the current handoff, any active inline or linked phase and current notes for open items.
 If existing CI is relevant, inspect the exact branch and candidate SHA; report
 unavailable, missing, pending and completed results separately. Do not trigger
 hosted jobs.

@@ -26,7 +26,7 @@ If the request specifies report paths, use it as the report path or wave selecto
 at `docs/agents/pre-launch-report.md`. If no report exists, suggest
 running `rpi-pre-launch` first and **STOP.**
 
-If `wave=N` is provided, load the prior approved plan/handoff and verify its
+If `wave=N` is provided, read the approved inline or linked phase and its handoff. Verify its
 state before resuming Wave N. Apply the [durable handoff](references/handoff.md)
 contract and revalidate actual worktree/base/current state and candidate/check
 identity. A selector alone is not evidence of prior approval.

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Changed
 
+- Daily workflows trace each promise to a real reader, test a plausible wrong result and preserve the decision for the next change. Single increments can stay in one plan. The walkthroughs end with a local review draft.
 - Project workflows share one inline overlay rule. Diagnostics check each client and report incomplete override records. [Review legacy overlays once](docs/migrations/v3.md) when moving to the new header. A change to the reviewed discovery explanation alone preserves a new header.
 
 ## [2.2.1] - 2026-11-15

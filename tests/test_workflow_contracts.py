@@ -2,6 +2,7 @@
 import copy
 import importlib.util
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -71,6 +72,50 @@ class WorkflowContracts(unittest.TestCase):
         document['assignments'] = [implementer, reviewer]
         document['results'] = [result(item) for item in document['assignments']]
         return document
+
+    def test_walkthroughs_use_installed_workflows_and_end_with_a_local_draft(self):
+        manifest = json.loads((ROOT / 'templates/distribution.json').read_text())
+        workflows = {c['name'] for c in manifest['components'] if c.get('category') == 'workflow'}
+        for name in ('add-new-feature', 'bootstrap-new-project', 'refactor-existing-code'):
+            text = (ROOT / 'examples/workflows' / (name + '.md')).read_text()
+            with self.subTest(walkthrough=name):
+                calls = re.findall(r'^You: /([a-z-]+)', text, re.M)
+                self.assertTrue(calls)
+                self.assertFalse(set(calls) - workflows)
+                self.assertFalse(set(re.findall(r'`/([a-z-]+)`', text)) - workflows)
+                self.assertEqual(calls[-1], 'rpi-describe-pr')
+                self.assertNotRegex(text, r'(?i)creating PR|PR created|opened a PR|github\.com/.+/pull/\d+')
+                self.assertIn('local draft', text.split('You: /rpi-describe-pr')[-1].lower())
+
+    def test_installed_daily_workflow_references_and_explicit_invocation(self):
+        tree = load('rpi-distribution').render_tree(ROOT)
+        handoff = 'references/handoff.md'
+        dispatch = (handoff, 'references/dispatch.md', 'scripts/rpi-dispatch.py', 'scripts/validate-findings.py')
+        required = {
+            'brainstorm': (),
+            'research': (handoff, 'references/research-contract.md'),
+            'assess': (handoff,),
+            'tool-design': ('references/webmcp/DOMAIN.md', 'references/webmcp/references/tool-design-framework.md'),
+            'plan': (handoff, 'references/pseudocode-notation.md'),
+            'implement': dispatch,
+            'validate': dispatch,
+            'describe-pr': (handoff,),
+        }
+        for harness in ('claude', 'codex'):
+            for skill, resources in required.items():
+                with self.subTest(client=harness, skill=skill):
+                    base = f'{harness}/skills/rpi-{skill}/'
+                    entry = tree[base + 'SKILL.md'].decode()
+                    for path in resources:
+                        self.assertIn(path, entry)
+                        self.assertTrue(tree.get(base + path), base + path)
+                    if handoff in resources:
+                        self.assertEqual(tree[base + handoff], (ROOT / 'templates/references/handoff.md').read_bytes())
+                    if harness == 'claude':
+                        disabled = 'disable-model-invocation: true' in entry.split('---', 2)[1]
+                    else:
+                        disabled = b'allow_implicit_invocation: false' in tree.get(base + 'agents/openai.yaml', b'')
+                    self.assertEqual(disabled, skill == 'implement')
 
     def test_narrow_parent_only_research_has_no_fanout_requirement(self):
         self.assertEqual(self.errors(narrow()), [])
