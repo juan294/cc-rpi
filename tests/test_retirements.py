@@ -1,7 +1,10 @@
 """Black-box checks for the two permanent ID spaces and the shared version rule."""
 from pathlib import Path
+import re
+import runpy
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -39,6 +42,38 @@ class RetirementTests(unittest.TestCase):
         self.assertIn(before, original)
         path.write_text(original.replace(before, after, 1))
         return original
+
+    def check_catalog(self, failure=None):
+        # Isolate the ID check from all displayed totals and Git history.
+        result = subprocess.run([sys.executable, 'scripts/check-catalog.py'], cwd=self.root,
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, int(bool(failure)), result.stderr)
+        if failure:
+            self.assertIn(failure, result.stderr)
+
+    def test_highest_rule_must_move_to_ledger_on_retirement(self):
+        last = max(map(int, re.findall(r'^(\d+)\. ', (self.root / RULES).read_text(), re.M)))
+        self.change(RULES, f'\n{last}. ', '\n')
+        self.check_catalog(f'rules catalog missing IDs [{last}]')
+        self.change(RULES, 'Retired so far: ', f'Retired so far: {last}, ')
+        self.change(LEDGER, '### Retirement Ledger', f'### Retirement Ledger\n| {last} | v3.0.0 | Merged | Rule #17 |')
+        self.check_catalog()
+
+    def test_highest_error_cannot_disappear_from_both_copies(self):
+        last = max(map(int, re.findall(r'^## Error #(\d+):', (self.root / ERRORS).read_text(), re.M)))
+        self.change(ERRORS, f'## Error #{last}:', '')
+        self.change(INDEX, f'- **#{last}:', '')
+        self.check_catalog(f'errors catalog missing IDs [{last}]')
+        self.change(LEDGER, '## Error Retirement Ledger', f'## Error Retirement Ledger\n| {last} | v3.0.0 | Merged | Error #17 |')
+        self.check_catalog()
+
+    def test_new_rule_requires_recording_its_allocation(self):
+        last = runpy.run_path(str(self.root / 'scripts/check-catalog.py'))['LAST_ID']['rules']
+        with (self.root / RULES).open('a') as rules:
+            rules.write(f'\n{last + 1}. Fixture -> rules/testing.md\n')
+        self.check_catalog(f'unallocated IDs [{last + 1}]')
+        self.change('scripts/check-catalog.py', f"'rules': {last}", f"'rules': {last + 1}")
+        self.check_catalog()
 
     def test_equal_counts_cannot_hide_a_duplicate_or_substituted_id(self):
         for path, before, after in (

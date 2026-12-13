@@ -1,10 +1,13 @@
 """Independent behavioral contracts for the portable/native renderer."""
 from fnmatch import fnmatchcase
+import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 import yaml
 
@@ -133,6 +136,33 @@ class DistributionTests(unittest.TestCase):
     def render(self, **kwargs):
         self.save()
         return distribution.render_tree(self.root, **kwargs)
+
+    def test_adapter_receipts_match_the_render_and_refresh_on_reconstruction(self):
+        lifecycle = distribution.load_sibling("rpi-lifecycle")
+        request = dict(source=str(self.root), target=str(self.root / "project"), scope="project",
+                       harnesses=["claude", "codex"], action="install")
+        with mock.patch.dict(os.environ, CLAUDE_CONFIG_DIR=str(self.root / "private-home")):
+            for route in ("direct", "plugin"):
+                with self.subTest(route=route):
+                    request["route"] = route
+                    with mock.patch.object(distribution, "load_adapter", wraps=distribution.load_adapter) as reads:
+                        plan = lifecycle.make_plan(distribution, request)
+                    self.assertEqual(plan["status"], "ready", plan["conflicts"])
+                    self.assertCountEqual([call.args[1] for call in reads.call_args_list], request["harnesses"])
+                    node = next(op["after"] for op in plan["operations"] if op["destination"] == "manifest.json")
+                    installed = json.loads(lifecycle.node_bytes(node))
+                    expected = {name: hashlib.sha256(lifecycle.serialized(adapter)).hexdigest()
+                                for name, adapter in self.adapters.items()}
+                    for entry in installed["entries"]:
+                        adapter = entry["adapter"]
+                        self.assertEqual(adapter["sha256"], expected[adapter["harness"]])
+                    if route == "plugin":
+                        for name, install in installed["installations"].items():
+                            self.assertEqual(install["expected_package"]["adapter"], expected[name])
+                    self.adapters["claude"]["preamble"] += "Changed after planning.\n"
+                    self.save()
+                    with self.assertRaisesRegex(lifecycle.Conflict, "plan changed"):
+                        lifecycle.validate_plan(distribution, plan)
 
     def test_deterministic_full_resources_native_fields_and_shared_body(self):
         first = self.render()

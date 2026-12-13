@@ -231,6 +231,45 @@ class AuditContract(unittest.TestCase):
         self.repair['findings'][0].update(release_severity='S3')
         self.assertEqual(self.repair_errors(), [])
 
+    def test_priority_table_matches_original_ids_even_after_rehash(self):
+        rows = [line for line in self.report.splitlines() if line.startswith((b'| FE-H1 |', b'| QA-M1 |'))]
+        fe, qa = rows
+        original = b'\n'.join(rows)
+        for replacement, error in (
+            (b'', 'FE-H1: missing'),
+            (qa.replace(b'Route check', b'Restore FE-H1'), 'FE-H1: missing'),
+            (original + b'\n' + fe, 'FE-H1: duplicate'),
+            (original + b'\n' + qa.replace(b'QA-M1', b'QA-M8'), 'QA-M8: unexpected'),
+            (b'```markdown\n' + original + b'\n```', 'QA-M1: missing'),
+        ):
+            with self.subTest(replacement=replacement):
+                report = self.report.replace(original, replacement)
+                self.rejects(self.audit_errors(report), error, 'priority')
+                self.rejects(self.engine.validate(self.repair, expect_phase='remediate', current_candidate='tree-2',
+                                                  report_bytes=report, coverage=self.audit), error, 'priority')
+
+    def test_priority_rows_require_an_intact_table(self):
+        separator = b'|---|---|---|---|---|---|---|'
+        for replacement in (b'|---|', b'|---|wrong|---|---|---|---|---|',
+                            separator + b'\n```\nexample\n```'):
+            with self.subTest(replacement=replacement):
+                self.rejects(self.audit_errors(self.report.replace(separator, replacement)), 'priority')
+        self.assertEqual(self.audit_errors(self.report.replace(b'| Title |', rb'| Title \| Notes |')), [])
+
+    def test_priority_table_allows_empty_audits_links_prose_and_escaped_pipes(self):
+        report = self.report.replace(b'| FE-H1 |', b'| [FE-H1](#saved-score) |')
+        report = report.replace(b'| Saved score |', rb'| [Saved score](scores.md) \| QA-M8 |')
+        report = report.replace(b'| ID |', b'See QA-M8 in the history.\n\n| ID |')
+        self.assertEqual(self.audit_errors(report), [])
+        aligned = report.replace(b'|---|', b'|:---:|').replace(b'\n|', b'\n')
+        self.assertEqual(self.audit_errors(aligned), [])
+        self.rejects(self.audit_errors(report.replace(b'\n|', b'\n    |')), 'priority table')
+        clean, self.audit, _ = fixture(empty=True)
+        self.assertEqual(self.audit_errors(clean), [])
+        self.rejects(self.audit_errors(clean.replace(b'| ID |', b'| Description |')), 'priority table')
+        unexpected = clean.replace(b'|---|---|---|---|---|---|---|', b'|---|---|---|---|---|---|---|\n| FE-H8 | FE | Extra |')
+        self.rejects(self.audit_errors(unexpected), 'FE-H8: unexpected', 'priority')
+
     def test_wave_row_multiplicity_foreign_horizon_and_order(self):
         row = b'- FE-H1: Saved score is recalculated'
         for change, token in ((b'', 'FE-H1'), (row + b'\n' + row, 'duplicate'), (row + b'\n- FE-H8: extra', 'FE-H8'),

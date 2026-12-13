@@ -17,6 +17,8 @@ paths:
 
 ## Adding Error Patterns
 
+When you allocate a rule or error, increment the corresponding `LAST_ID` in `scripts/check-catalog.py` and use that number. Keep it unchanged on retirement. The checker requires every allocated ID in either the active catalog or the retirement ledger.
+
 When new error patterns are discovered during work on ANY project:
 
 1. Add the next permanent error ID and symptom to both `patterns/agent-errors.md` and `templates/skills/error-patterns/references/error-catalog.md`. Check the error retirement ledger before assigning the number.

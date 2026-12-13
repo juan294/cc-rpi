@@ -227,16 +227,25 @@ def instruction_blocks(data):
     return blocks
 
 
-def desired_entries(engine, source, manifest, request, domains):
-    harnesses = request['harnesses']
+def adapter_record(harness, adapter):
+    return {'harness': harness, 'sha256': digest(serialized(adapter))}
+
+
+def render_selection(engine, source, harnesses, domains):
     tree = engine.render_tree(source, harnesses, domains, include_runtime=False)
+    return tree, {name: adapter_record(name, value) for name, value in tree.adapters.items()}
+
+
+def desired_entries(engine, source, manifest, request, domains, *, rendered=None):
+    harnesses = request['harnesses']
+    tree, adapters = rendered or render_selection(engine, source, harnesses, domains)
     desired = {}
     def add(component, harness, destination, data, block=None, mode=None, provenance=None):
         root_id = 'project' if request['scope'] == 'project' else harness + '-user-skills'
         validate_component_destination(root_id, destination)
         entry = {'component_id': component, 'root_id': root_id, 'destination': destination,
                  'ownership': 'cc-rpi', 'consumers': [harness],
-                 'adapter': {'harness': harness, 'sha256': digest(serialized(engine.load_adapter(source, harness)))}, 'data': data}
+                 'adapter': adapters[harness], 'data': data}
         if mode is not None:
             entry['mode'] = mode  # In memory only: it never reaches the manifest.
         if provenance:
@@ -619,11 +628,26 @@ def make_plan(engine, request):
             raise ValueError('invalid persisted route or unknown selected domains for ' + harness)
     domains = sorted({name for selection in domains_by_harness.values() for name in selection})
     remaining_harnesses = sorted(set(installations) - set(request['harnesses']))
+    # Keep adapter identities local to this reconstruction. Apply must read fresh inputs.
+    packages, adapters = {}, {}
+
+    def entries_for(harness, route, selection):
+        selected = {**request, 'harnesses': [harness], 'route': route}
+        tree, records = render_selection(engine, source, [harness], selection)
+        if route == 'plugin':
+            packages[harness] = tree
+        adapters.update(records)
+        return desired_entries(engine, source, manifest, selected, selection, rendered=(tree, records))
+
+    def receipt(harness):
+        if harness not in adapters:  # A surviving client of a shared file may not need a render.
+            adapters[harness] = adapter_record(harness, engine.load_adapter(source, harness))
+        return adapters[harness]
+
     desired = {}
     if request['action'] != 'detach':
         for harness in request['harnesses']:
-            selected_request = {**request, 'harnesses': [harness], 'route': routes[harness]}
-            for key, entry in desired_entries(engine, source, manifest, selected_request, domains_by_harness[harness]).items():
+            for key, entry in entries_for(harness, routes[harness], domains_by_harness[harness]).items():
                 if key in desired:
                     if desired[key]['data'] != entry['data']:
                         raise ValueError('conflicting harness output: ' + entry['destination'])
@@ -636,8 +660,7 @@ def make_plan(engine, request):
     if remaining_harnesses and any('consumers' not in entry for entry in old.values()):
         for harness in remaining_harnesses:
             selected = installations[harness]
-            remaining_request = {**request, 'harnesses': [harness], 'route': selected['route']}
-            for key in desired_entries(engine, source, manifest, remaining_request, selected['domains']):
+            for key in entries_for(harness, selected['route'], selected['domains']):
                 legacy_remaining.setdefault(key, set()).add(harness)
     authorized = set(request.get('allow_capabilities', []))
     capability_ids = {c['id'] for c in manifest['components'] if c.get('capability')}
@@ -690,7 +713,7 @@ def make_plan(engine, request):
             retained_entry['consumers'] = sorted(surviving_consumers)
             if retained_entry['adapter']['harness'] not in surviving_consumers:
                 harness = retained_entry['consumers'][0]
-                retained_entry['adapter'] = {'harness': harness, 'sha256': digest(serialized(engine.load_adapter(source, harness)))}
+                retained_entry['adapter'] = receipt(harness)
             next_entries.append(retained_entry)
             continue
         if prior and proposed is None and prior.get('adapter', {}).get('harness') not in request['harnesses']:
@@ -771,7 +794,7 @@ def make_plan(engine, request):
                 entry = {k: v for k, v in proposed.items() if k not in ('data', 'mode')}
                 entry['consumers'] = sorted(set(entry['consumers']) | surviving_consumers)
                 harness = entry['consumers'][0]
-                entry['adapter'] = {'harness': harness, 'sha256': digest(serialized(engine.load_adapter(source, harness)))}
+                entry['adapter'] = receipt(harness)
                 if capability:
                     entry['capability'] = True
                 byte_source = (prior['source'] if prior and prior.get('base_hash') == digest(upstream)
@@ -928,7 +951,7 @@ def make_plan(engine, request):
                     kept = {key: value for key, value in (('file', True if file_created or current['kind'] == 'missing' else None),
                                                           ('containers', result['created'].get(record['id']) or None)) if value}
                 next_entries.append({'root_id': root_id, 'destination': destination, 'component_id': cid,
-                    'ownership': 'cc-rpi', 'adapter': {'harness': harness, 'sha256': digest(serialized(engine.load_adapter(source, harness)))},
+                    'ownership': 'cc-rpi', 'adapter': receipt(harness),
                     'config_record': record, 'base_hash': digest(base),
                     'source': {**identity, 'rendered_sha256': digest(base)}, 'status': 'entry-owned', **({'created': kept} if kept else {})})
         except Conflict as error:
@@ -965,11 +988,11 @@ def make_plan(engine, request):
             installations[harness] = {'route': routes[harness], 'domains': sorted(domains_by_harness[harness]),
                                       'source': source_provenance}
             if routes[harness] == 'plugin':
-                package = engine.render_tree(source, [harness], domains_by_harness[harness], include_runtime=False)
+                package = packages[harness]
                 package_source = {**identity, 'rendered_sha256': digest(serialized({
                     name: digest(data) for name, data in sorted(package.items())}))}
                 installations[harness]['expected_package'] = {'name': 'cc-rpi', 'version': manifest['version'],
-                    'source': package_source, 'adapter': digest(serialized(engine.load_adapter(source, harness)))}
+                    'source': package_source, 'adapter': receipt(harness)['sha256']}
                 installations[harness]['native_discovery'] = 'unverified; verify through the native manager without editing its cache'
     route_summary = {selection['route'] for selection in installations.values()}
     next_manifest = {'schema_version': 1, 'scope': request['scope'], 'root_ids': sorted(roots),

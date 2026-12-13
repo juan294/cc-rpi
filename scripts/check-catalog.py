@@ -4,6 +4,9 @@ from pathlib import Path
 import re
 import sys
 
+# Increase on allocation only. A retirement keeps the ID in its ledger.
+LAST_ID = {'rules': 95, 'errors': 64}
+
 
 def distinct(label, values):
     counts = Counter(map(int, values))
@@ -32,10 +35,11 @@ def read_ledger(text, heading):
 
 
 def reconcile(label, active, retired):
-    reused = active & retired
-    all_ids = active | retired
-    if reused or len(all_ids) != max(all_ids):
-        raise ValueError(f'{label} catalog has a gap or reuses retired IDs {sorted(reused)}')
+    allocated = set(range(1, LAST_ID[label] + 1))
+    recorded = active | retired
+    if recorded != allocated or active & retired:
+        raise ValueError(f'{label} catalog missing IDs {sorted(allocated - recorded)}, '
+                         f'unallocated IDs {sorted(recorded - allocated)}, reused IDs {sorted(active & retired)}')
 
 
 def check_destinations(rules):
@@ -62,14 +66,13 @@ def verify(rules_retired, errors_retired):
     legend = re.findall(r'^Retired so far: ([^-]+) --', rules, re.M)
     if len(legend) != 1 or distinct('legend', re.findall(r'\d+', legend[0])) != rules_retired:
         raise ValueError('Retired so far must match the rule ledger')
-    reconcile('rule', active, rules_retired)
+    reconcile('rules', active, rules_retired)
     check_destinations(rules)
     full = Path('patterns/agent-errors.md').read_text()
     index = Path('templates/skills/error-patterns/references/error-catalog.md').read_text()
     errors = distinct('errors', re.findall(r'^## Error #(\d+):', full, re.M))
     condensed = distinct('error index', re.findall(r'^- \*\*#(\d+):', index, re.M))
-    reconcile('error', errors, errors_retired)
-    reconcile('error index', condensed, errors_retired)
+    reconcile('errors', errors, errors_retired)
     if errors != condensed:
         raise ValueError(f'error catalog and index disagree on IDs {sorted(errors ^ condensed)}')
 

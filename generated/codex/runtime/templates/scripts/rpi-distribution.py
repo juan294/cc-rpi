@@ -335,6 +335,7 @@ class RenderedTree(dict):
     """Output bytes and deterministic file modes by path, with shared skill provenance by component ID."""
     modes = None
     provenance = None
+    adapters = None
 
 
 def file_mode(path):
@@ -349,7 +350,7 @@ def render_tree(root, harnesses=HARNESSES, domains=None, include_runtime=True):
         raise ValueError("nonempty supported harness selection required")
     components = selected_components(manifest, domains)
     skills = {c["id"]: read_skill(root, manifest, c) for c in components if c["kind"] == "skill"}
-    tree, modes = {}, {}
+    tree, modes, adapters = {}, {}, {}
     def emit(name, data, source=None):
         safe_path(Path("/virtual-output"), name)
         if name in tree:
@@ -357,7 +358,7 @@ def render_tree(root, harnesses=HARNESSES, domains=None, include_runtime=True):
         tree[name] = data
         modes[name] = file_mode(source) if source is not None else 0o644
     for harness in harnesses:
-        adapter = load_adapter(root, harness)
+        adapter = adapters[harness] = load_adapter(root, harness)
         blocks = []
         for component in components:
             if harness not in component["harnesses"]:
@@ -401,6 +402,7 @@ def render_tree(root, harnesses=HARNESSES, domains=None, include_runtime=True):
             emit("codex/runtime/" + name, data)
             modes["codex/runtime/" + name] = bundle.modes.get(name, 0o644)
     rendered = RenderedTree(sorted(tree.items()))
+    rendered.adapters = adapters
     rendered.modes = {name: modes[name] for name in rendered}
     rendered.provenance = {cid: provenance for cid, (_, _, provenance) in skills.items()}
     return rendered

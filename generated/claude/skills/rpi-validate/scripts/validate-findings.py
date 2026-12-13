@@ -102,6 +102,8 @@ class Report:
             if marker:
                 if not fence:
                     fence = marker[1]
+                    if section in self.sections:
+                        self.sections[section].append("")  # A fence ends a Markdown table.
                 elif marker[1].startswith(fence) and line.strip() == marker[1]:
                     fence = None
             heading = re.match(r"^\s*####\s+(\S+)", line)
@@ -157,6 +159,7 @@ class Report:
             if is_finding_candidate(block):
                 actual[block.first_token] = checked_horizon(block, errors)
         errors.extend(compare_inventory("finding block", expected, actual))
+        errors.extend(priority_errors(self.sections.get("12. Prioritized Action Plan", []), expected))
         errors.extend(wave_errors(self.sections.get("14. Before Launch / After Launch / Later Strategic", []), expected))
         errors.extend(self.verdict_errors(actual))
         return errors
@@ -205,6 +208,41 @@ def checked_horizon(block, errors):
     return values.get("Time horizon")
 
 
+def table_cells(line):
+    if line.expandtabs(4).startswith("    "):
+        return []
+    cells = re.split(r"(?<!\\)\|", line.strip())
+    if len(cells) < 2:
+        return []
+    if not cells[0]:
+        cells.pop(0)
+    if not cells[-1]:
+        cells.pop()
+    return [cell.strip() for cell in cells]
+
+
+def priority_errors(lines, expected):
+    rows = [table_cells(line) for line in lines]
+    starts = [i + 2 for i, (header, rule) in enumerate(zip(rows, rows[1:]))
+              if header and header[0] == "ID" and len(header) == len(rule)
+              and all(re.fullmatch(r":?-+:?", cell) for cell in rule)]
+    if len(starts) != 1:
+        return ["section 12: expected one priority table with an ID column"]
+
+    errors = []
+    seen = set()
+    for row in rows[starts[0]:]:
+        if not row:
+            break
+        cell = row[0]
+        link = re.fullmatch(r"\[([^]]+)\]\(.+\)", cell)
+        identifier = link[1] if link else cell
+        if identifier in seen:
+            errors.append(f"{identifier}: duplicate priority row")
+        seen.add(identifier)
+    return errors + compare_ids("priority row", expected.keys(), seen)
+
+
 def wave_errors(lines, expected):
     errors = []
     groups = []
@@ -236,9 +274,14 @@ def wave_errors(lines, expected):
     return errors + compare_inventory("wave row", expected, index)
 
 
+def compare_ids(label, expected, actual):
+    errors = [f"{identifier}: missing {label}" for identifier in sorted(expected - actual)]
+    errors.extend(f"{identifier}: unexpected {label}" for identifier in sorted(actual - expected))
+    return errors
+
+
 def compare_inventory(label, expected, actual):
-    errors = [f"{identifier}: missing {label}" for identifier in sorted(expected.keys() - actual.keys())]
-    errors.extend(f"{identifier}: unexpected {label}" for identifier in sorted(actual.keys() - expected.keys()))
+    errors = compare_ids(label, expected.keys(), actual.keys())
     for identifier in sorted(actual.keys() & expected.keys()):
         if actual[identifier] != expected[identifier]:
             errors.append(f"{identifier}: {label} horizon {actual[identifier]!r}, expected {expected[identifier]!r}")
