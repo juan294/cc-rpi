@@ -67,10 +67,8 @@ actual repository. Preserve the user-owned Drawio or other local extensions.
    a CLAUDE/AGENTS import cycle.
 6. Preserve curated research/plans/decisions/handoffs. Apply visibility policy to
    raw reports/logs; never stage entire ignored directories.
-7. Adapt [the release playbook](references/e2e-pro-playbook.md): Wave A always;
-   structural Waves C-H by actual risk with N/A reasons. Wave B is selected only
-   for code that runs unattended or destructively on users' machines, and then
-   runs one round on an existing authorized candidate through `rpi-explore-release`.
+7. Adapt [the release playbook](references/e2e-pro-playbook.md) to the Project Adaptation Profile. Verify the project procedure and record stricter local gates. Require Wave A every time. Select Wave B for unattended or destructive behavior or another documented profile risk. The stock profile exempts documentation-, template- and prose-only releases. When selected, run one `rpi-explore-release` round on an existing authorized immutable candidate. Select Waves C-H by risk and explain exclusions. Never create a Vercel Preview.
+
 8. Run engine diagnostics and complete applicable local gates. Verify actual
    native entries/resources, rule reachability, settings preservation and recovery.
 

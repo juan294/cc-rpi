@@ -117,11 +117,8 @@ is the execution authority; this checklist does not authorize remote operations.
   Required skipped/failed checks block acceptance; do not invent coverage values.
 - [ ] Configure and verify appropriate local pre-commit checks. Exercise failures
   with local fixtures rather than a deliberately failing remote push.
-- [ ] Preserve project release obligations, including any stricter adopter
-  maneuver validator. Adapt [the release playbook](e2e-pro-playbook-template.md):
-  truthful Wave A always; Wave B and structural waves only when the profile
-  selects them by actual risk. Exploratory checks run one round on an existing
-  authorized immutable candidate.
+- [ ] Adapt [the release playbook](e2e-pro-playbook-template.md). Preserve any stricter maneuver validator. Verify the project procedure and record stricter local gates. Require Wave A every time. Select Wave B for unattended or destructive behavior or another documented profile risk. The stock profile exempts documentation-, template- and prose-only releases. When selected, run one `rpi-explore-release` round on an existing authorized immutable candidate. Select Waves C-H by risk and explain exclusions.
+
 - [ ] Keep implementation branches/worktrees local. Integrate completed work
   locally, inspect hosted triggers and publish completed integration once only
   within authorization. Never create Vercel Previews or hosted debugging loops.

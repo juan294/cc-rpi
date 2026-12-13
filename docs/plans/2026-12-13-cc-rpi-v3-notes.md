@@ -54,6 +54,16 @@ Independent review found duplicate JSON keys, a reviewer who wrote the repair, m
 
 Local copies of the downstream readers checked report presence, exact digest, date, missing IDs and owner addenda. The eight-prefix readers miss AS. Static inspection covered their surrounding jobs. A fixture with a late owner edit preserved the new line beside the badge and phase notes. See `.rpi/local/phase4-consumers.log`. A plausible decision locator can be fabricated. The independent source comparison rejected the invented approval. Retain that check at release. No external actions, services or client inference.
 
+## Phase 5. Release and CI
+
+Phase 4 at `27c25f7` passed 839 tests with no skips and all ten checks. This entry travels with the phase 5 candidate. See the commit containing this section and `.rpi/local/phase5-verification.json` for its identity. The next local phase covers domain rules and retirement evidence.
+
+The old label command attempted creation even for a match. The old run shortcut missed a failure after twenty successes. The shared [monitor](../../templates/references/release-monitor.md) now distinguishes missing, inaccessible and unsuccessful results. Both clients bundle one offline reader. Dropping later pages on a disposable copy failed the run 21 assertion. Restoration passed. See `tests/test_release_monitor.py:24-115` and `.rpi/local/phase5-mutation.log`. The inert request logged a single read and stopped on denied access. Further checks include ten label cases, cancellation, four CI exit combinations and fallback recovery.
+
+Independent review identified duplicate fields and duplicate obligations that returned success, and a required skip masked by a pass in the analyzer example. Both reader cases now exit 2. The playbook treats each required skip as blocking. Re-review approved the repairs. Simplification shares the lookup across both workflows, keeps evidence distinct from publication authority and reads the inventory once. The wider pre-repair selection ran 91 tests. All six final monitor cases passed before the full gate.
+
+The adapted procedure handles routine releases. An absent profile needs the blueprint. Static diagnostics, optional scope and live-only alternatives received separate synthetic review. A shared capability or stale candidate cannot satisfy a different obligation. Rule 43 keeps the failed projection and distinguishes access from an unsupported field and incomplete data. See `.rpi/local/phase5-inert.log` and `.rpi/local/phase5-ci-restored.txt`. These are command examples and source decisions. The two independent live monitor sessions per client remain unavailable. No provider actions, services, publication, routing or schedule changes.
+
 ## Deviations
 
 | Plan said | Found | Chose | Why |

@@ -58,7 +58,7 @@ ledger in `.claude/rules/contributing.md`.
 23. Don't fabricate GitHub identifiers -> skills/github-cli
 32. Check repo merge settings before `gh pr merge` -> skills/github-cli
 35. Handle gh checks pending exit 8 and verify expected inventory -> skills/github-cli
-43. Upgrade `gh` on "Projects (classic) deprecated" -> skills/github-cli
+43. Diagnose `projectCards` with a read-only projection on the same target -> skills/github-cli
 56. Don't assume GitHub labels exist -> skills/github-cli
 57. Check for existing PRs before `gh pr create` -> skills/github-cli
 82. Check code-scanning product eligibility and caller permissions -> skills/github-cli

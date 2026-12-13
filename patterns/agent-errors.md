@@ -103,8 +103,8 @@ gh pr checks --help
 # gh run view:  conclusion, status, name, event, headBranch, workflowName
 # gh run list:  conclusion, status, name, event, headBranch, workflowName
 
-# For CI status monitoring, use gh run list instead of gh pr checks:
-gh run list --branch <branch> --limit 1 --json conclusion,status,name
+# Check PR requirements separately from push and tag events.
+# Use the release monitor to inspect every expected workflow and page.
 ```
 
 **Never do this:**
@@ -1014,30 +1014,9 @@ no harness-fixed retirement without version-bound reproduction evidence.
 
 **Symptom:** `gh issue view`, `gh pr edit`, `gh pr view`, or other `gh` commands fail with: "GraphQL: Projects (classic) is being deprecated in favor of the new Projects experience, see: https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/. (repository.issue.projectCards)" or similar `(repository.pullRequest.projectCards)`.
 
-**Root cause:** The installed `gh` CLI version uses GraphQL queries that reference the deprecated `projectCards` and `projectColumns` fields. GitHub removed classic Projects from the API, so older `gh` versions break on any command that touches project metadata.
+**Diagnosis** follows [Rule 43](../templates/skills/github-cli/SKILL.md). Record `gh --version`, failed command, endpoint and field. Read that command's help. Compare the failing projection with a permitted read of just the required fields on the same target and identity. A listed field cannot establish server support. Distinguish an unsupported field from a permission error or unavailable endpoint. Report any required data missing from the narrower read.
 
-**Correct approach — always do this:**
-```bash
-# Upgrade gh CLI to latest version:
-brew upgrade gh
-# or:
-gh upgrade
-
-# Verify the version is recent enough:
-gh --version
-```
-
-**Never do this:**
-```bash
-# Don't retry the same command — it will keep failing:
-gh issue view 17     # ← fails with GraphQL error
-gh issue view 17     # ← same error, upgrading is the only fix
-
-# Don't try to work around it with --json (same API, same error):
-gh pr edit 2 --title "..." --body "..."  # ← still hits projectCards
-```
-
-**Key detail:** The error looks like a permissions or API issue but is actually a client version problem. The `gh` CLI embeds GraphQL queries at build time — no amount of authentication or flag changes will fix it. The only fix is upgrading.
+Only verified client incompatibility justifies proposing a compatible update for approval. Never install an upgrade or retry a mutation to diagnose the failure. Confirm recovery with the original required read.
 
 ---
 
@@ -1394,39 +1373,7 @@ when authorized. Never trigger Vercel Previews.
 
 **Symptom:** `gh issue create --label "chore"` (or `"security"`, `"bug"`, `"enhancement"`, etc.) fails with `could not add label: 'chore' not found`. When multiple issues are created as parallel sibling tool calls, the first failure cascades via Error #1 and kills all remaining issue creations.
 
-**Root cause:** The agent assumes standard label names exist on the repository. GitHub repos start with no labels by default (or a small default set). Custom repos, forks, and newly created repos often have none of the labels the agent expects. The agent never checks what labels are available before using them.
-
-**Correct approach — always do this:**
-```bash
-# Check what labels exist before using them:
-gh label list
-
-# If the label doesn't exist, create it first:
-gh label create "chore" --description "Maintenance tasks" --color "ededed"
-
-# Or omit labels on creation and add them after:
-gh issue create --title "..." --body "..."
-# Then add labels if they exist:
-gh issue edit <number> --add-label "chore" 2>/dev/null || true
-
-# When creating multiple issues, do it sequentially (Error #1):
-gh issue create --title "Issue 1" --body "..." && \
-gh issue create --title "Issue 2" --body "..."
-```
-
-**Never do this:**
-```bash
-# Don't assume labels exist:
-gh issue create --title "fix: auth bug" --label "bug" --label "security"
-# ← fails if either label is missing
-
-# Don't create multiple issues as parallel sibling tool calls:
-# Tool call 1: gh issue create --label "chore" ...  ← fails, kills siblings
-# Tool call 2: gh issue create --label "security" ... ← cancelled
-# Tool call 3: gh issue create --label "bug" ... ← cancelled
-```
-
-**Key detail:** This error is especially common after `/pre-launch` audits, where the agent tries to create multiple issues for findings and assigns category labels. The fix is to either create all needed labels upfront (`gh label create`), or omit labels entirely and let the user categorize. When creating multiple issues, always do it sequentially to avoid the parallel cancellation cascade.
+**Recovery** starts with a [complete label lookup](../templates/skills/github-cli/SKILL.md). Verify the target and compare the exact name on every page. Reuse an existing match. Resolve case conflicts. Treat failed or incomplete discovery as unknown. Only create a confirmed missing label with explicit authority and verify the result. Check prior effects before processing authorized issues sequentially.
 
 ---
 

@@ -53,13 +53,8 @@ invocation or tool visibility does not grant extra authority.
    locations as appropriate. Version research, plans and decisions. Raw machine
    inventories and transient evidence stay local; public repositories ignore
    operational reports/logs, while private/internal tracking follows Rule #70.
-4. Adapt [the release playbook](references/e2e-pro-playbook.md) into the project's
-   release documentation with verified Project Adaptation Profile values. Adopt
-   Wave A's truthful release gate; select structural Waves C-H by risk, recording
-   inapplicable sections and reasons. Select Wave B in the profile only when the
-   project ships code that runs unattended or destructively on users' machines;
-   `rpi-explore-release` then runs one round on an existing authorized immutable
-   candidate. Do not create a Preview to satisfy it.
+4. Adapt [the release playbook](references/e2e-pro-playbook.md) to the Project Adaptation Profile. Verify the project procedure and record stricter local gates. Require Wave A every time. Select Wave B for unattended or destructive behavior or another documented profile risk. The stock profile exempts documentation-, template- and prose-only releases. When selected, run one `rpi-explore-release` round on an existing authorized immutable candidate. Select Waves C-H by risk and explain exclusions. Never create a Vercel Preview.
+
 5. Prepare the README and applicable local checks/hooks from actual project
    facts. Remote repository settings, production, new hosted schedules and
    publication remain separately authorized operations. Do not enable optional

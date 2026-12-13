@@ -46,17 +46,9 @@ locale/device to shell, encoding or execution context. Reports include concrete
 observations, all findings with an S1-S4 severity, high-risk gaps and cleanup
 evidence.
 
-Wave B runs one round per candidate. Only S1 findings (data loss, a security
-boundary breach or a broken core workflow) and S2 findings (a normal-use defect
-with no workaround, including a guardrail that falsely blocks ordinary work)
-block the release. Each repaired S1/S2 finding is verified with targeted checks,
-and the local gate is rerun for the changed candidate; a repair does not start a
-new full charter round. S3 and S4 findings are recorded in the release notes as
-owner-approved accepted known issues, with severity and reason, and fixed in a
-later release. The pre-action policy hook is a best-effort shell-text guardrail
-and the opt-in receipt gate guards against mistakes; neither is a security
-boundary. A new spelling or path that slips past either one is S3 at most and
-never blocks a release.
+Run one round per candidate. Block release on missing evidence or severity, high-risk skips and open S1 (data loss, a security boundary breach or a broken core workflow) or S2 (a normal-use defect with no workaround, including a false block). For each open S3/S4 require explicit owner acceptance with severity and reason in the release notes and later repair. The pre-action shell hook and opt-in receipt gate guard against mistakes. An incidental spelling or path bypass alone rates S3 at most. Verify each repair directly and rerun invalidated gates without repeating the full round.
+
+Check that recovery preserves current adopter data before any authorized restore. Follow the [release monitor](../templates/references/release-monitor.md) for required events on each exact commit. Resolve missing prerequisites before tagging.
 
 The selected C-H work is proportional to this product: the distribution manifest
 and finding ledger map capabilities; nine adopter/harness combinations exercise

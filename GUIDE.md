@@ -205,17 +205,9 @@ enable its Git pre-push hook, `.rpi/scripts/rpi-prepush.py`, once per clone. See
 [native policy](docs/native-policy.md), [compatibility](docs/compatibility.md) and
 [migration](docs/migrations/v2.md).
 
-The pre-release sequence is `rpi-pre-launch`, `rpi-remediate`, `rpi-update-docs`,
-then `rpi-release`. Adapt the [E2E Pro playbook](templates/e2e-pro-playbook-template.md)
-to the project's actual release runbook. Release verification is proportional:
-Wave A's truthful exact-candidate evidence is required for every release, while
-Wave B exploratory charters and structural Waves C-H run only when the release
-profile selects them. A Wave B run is one round on the candidate; only S1/S2
-findings block, S3/S4 findings become owner-approved accepted known issues, and
-repairs get targeted checks instead of a new round. Preserve existing stricter
-adopter requirements, including eight-maneuver validators. An existing
-authorized immutable candidate can supply exploratory evidence; do not create a
-Vercel Preview to satisfy a gate.
+The pre-release sequence is `rpi-pre-launch`, `rpi-remediate`, `rpi-update-docs`, then `rpi-release`. Adapt the [release playbook](templates/e2e-pro-playbook-template.md) at setup. Verify the project procedure and record stricter local gates. Require Wave A every time. Select Wave B for unattended or destructive behavior or another documented profile risk. The stock profile exempts documentation-, template- and prose-only releases. When selected, run one `rpi-explore-release` round on an existing authorized immutable candidate. Select Waves C-H by risk and explain exclusions.
+
+Require all eight maneuver rows and cleanup proof. Missing evidence, high-risk skips, missing severity and unresolved S1/S2 block release. Open S3/S4 require explicit owner acceptance with severity and reason in the release notes. Recheck repairs and rerun invalidated gates. Verify recovery against current data. A tag cannot supply its own prerequisite. Use the [release monitor](templates/references/release-monitor.md) for each required transition.
 
 Keep working branches/worktrees local, finish all applicable local checks and
 integrate completed work locally. Inspect hosted triggers before one authorized

@@ -43,8 +43,8 @@ blueprint repository.
 - **#31: Guessed CLI flags on unfamiliar tools** -- check `--help` before using a flag on a CLI you haven't verified.
 - **#32: `gh pr merge` fails (method/policy/auto-merge)** -- check repo settings via `gh api` before choosing a merge flag.
 - **#35: `gh pr checks` exit 0 with pending checks** -- Pending exits 8; inspect bucket and the expected check inventory.
-- **#39: "Projects (classic) deprecated" GraphQL error** -- `brew upgrade gh` / your package manager; it's a client version problem.
-- **#52: Assumed GitHub labels exist** -- `gh label list` first; create missing labels before using them.
+- **#39: "Projects (classic) deprecated" GraphQL error** -- For `projectCards` use Rule 43 in `github-cli`. Record `gh --version`, command, endpoint and field. Check help and compare required reads on the same target. Separate field, permission and endpoint failures. Report missing data. Require proof and approval for an upgrade. Never retry a mutation to diagnose.
+- **#52: Assumed GitHub labels exist** -- Compare exact names across all pages. Resolve case conflicts. Failed lookup leaves presence unknown. Only create a confirmed missing label with authorization and verify it.
 - **#53: `gh pr create` without checking for an existing PR** -- `gh pr list --head --base` first; edit if one already exists.
 
 ## CI & Deployment
