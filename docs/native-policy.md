@@ -32,7 +32,7 @@ The hook is deliberately simple. These forms are not recognised, and that is acc
 - Arguments supplied at run time (`echo main | xargs git push -f origin`), scripts piped or fed to a shell (`cat <<'EOF' | bash`), scripts in files, and commands run through `ssh`, `docker`, `find -exec` or similar launchers.
 - Variables exported by an earlier command, shell functions and aliases defined elsewhere, and `..` tricks in `gh api` paths.
 
-A new spelling that slips past the hook is at most an S3 finding and never blocks a release; see the [release playbook](../templates/e2e-pro-playbook-template.md).
+An incidental spelling or path bypass alone rates S3 at most. Fix each confirmed finding or obtain explicit owner acceptance for an open S3 or S4. Record the severity, reason and later repair in the release notes. See the [release profile](release-verification.md#required-obligations).
 
 ## Failure behavior
 

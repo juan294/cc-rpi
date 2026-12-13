@@ -37,7 +37,7 @@ rule. Claude-only PostToolUse feedback is not prevention of an earlier edit.
 | Contributions and retirements | `.claude/rules/contributing.md` |
 | Git-heavy work | `.claude/rules/git-recipes.md` |
 | Local diagram work | `.claude/skills/drawio/SKILL.md` (local extension, not exported) |
-| Codex cleanup | `.codex/skills/codex-simplify/SKILL.md` |
+| Codex cleanup | `templates/skills/codex-simplify/SKILL.md` |
 
 Load controlling instructions and the selected workflow completely. Use Claude
 `/rpi-plan` or plugin `/cc-rpi:rpi-plan`; use Codex `$rpi-plan` or its skill selector.

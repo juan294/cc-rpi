@@ -80,6 +80,16 @@ class CoverageDeliveryTests(unittest.TestCase):
         self.assertEqual(self.requests, [])
         self.assertNotIn(SECRET, result.stdout + result.stderr)
 
+    def test_blank_coverage_is_rejected_but_zero_and_null_remain_distinct(self):
+        blank = self.invoke(COVERAGE_PERCENT=' \t ')
+        self.assertNotEqual(blank.returncode, 0)
+        self.assertIn('COVERAGE_PERCENT', blank.stderr)
+        self.assertEqual(self.requests, [])
+        for raw, expected in (('0', 0), ('null', None)):
+            result = self.invoke(COVERAGE_PERCENT=raw)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(self.requests[-1][2])['coveragePercent'], expected)
+
     def test_permanent_rejection_is_not_retried(self):
         self.statuses = [403]
         result = self.invoke()

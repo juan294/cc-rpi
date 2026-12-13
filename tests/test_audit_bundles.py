@@ -33,8 +33,14 @@ class AuditBundleTests(unittest.TestCase):
                         self.assertTrue(name in entry, f'{skill.name} must name {name}')
                         self.assertEqual((skill / name).read_bytes(), (ROOT / 'templates' / name).read_bytes())
 
-                sample, = re.findall(rb'^```markdown\n(.*?)^```$', (audit / 'references/audit-report.md').read_bytes(), re.M | re.S)
-                handoffs = re.findall(rb'^```json\n(.*?)^```$', (audit / 'references/dispatch.md').read_bytes(), re.M | re.S)
+                example = (audit / 'references/audit-report.md').read_bytes()
+                sample, = re.findall(rb'^```markdown\n(.*?)^```$', example, re.M | re.S)
+                handoffs = re.findall(rb'^```json\n(.*?)^```$', example, re.M | re.S)
+                self.assertEqual(len(handoffs), 2)
+                for name in ('rpi-implement', 'rpi-validate'):
+                    shared = (source / name / 'references/dispatch.md').read_bytes()
+                    self.assertNotIn(handoffs[0], shared)
+                    self.assertNotIn(handoffs[1], shared)
                 coverage, fixes = map(json.loads, handoffs)
                 self.assertEqual(coverage['audit']['report_sha256'], hashlib.sha256(sample).hexdigest())
                 report = root / 'pre-launch-report.md'

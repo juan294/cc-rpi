@@ -333,6 +333,20 @@ class DistributionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             distribution.check_self(self.root, self.manifest)
 
+    def test_codex_helper_is_discovered_from_only_one_project_directory(self):
+        name = "codex-simplify"
+        roots = (".agents/skills", ".codex/skills")
+        found = [root for root in roots if (ROOT / root / name / "SKILL.md").is_file()]
+        self.assertEqual(found, [".agents/skills"])
+
+    def test_self_check_rejects_a_second_codex_registration_and_preserves_local_skills(self):
+        self.install_self_fixture()
+        self.write(".codex/skills/owner/SKILL.md", "Owner skill.\n")
+        self.assertGreater(distribution.check_self(self.root, self.manifest), 0)
+        self.write(".codex/skills/rpi-example/SKILL.md", "Older copy.\n")
+        with self.assertRaisesRegex(ValueError, "duplicate.*[.]codex/skills/rpi-example"):
+            distribution.check_self(self.root, self.manifest)
+
     def test_native_self_check_requires_exact_one_entry_and_supports_scalars(self):
         self.install_self_fixture()
         self.manifest['components'].append({'id': 'config:test', 'kind': 'config', 'source': 'templates/adapters/test-config.json',

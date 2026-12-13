@@ -23,7 +23,7 @@ For a clean audit retain all applicable sections. Describe checks in each review
 
 ## Synthetic example
 
-The example uses invented files and observations for a reading list. The [coverage record](dispatch.md) illustrates the independent returns.
+The example uses invented files and observations for a reading list. The [paired records](#audit-and-repair-example) show the independent returns and the final repair.
 
 ```markdown
 # Pre-Launch Codebase Audit
@@ -130,4 +130,74 @@ The outage test covered one tab. Behavior across tabs remains unverified.
 - Verdict: CONDITIONAL
 
 The view can still imply data loss. Reading all three books after retry confirms the records survive. First repair FE-H1 with a regression test, then extend the browser suite for QA-M1.
+```
+
+## Audit and repair example
+
+Keep the original domain returns with their evidence before synthesis. In each result map every inspected domain to its original IDs and exact horizons under `expected_findings`. An empty list records an inspected domain. Cover all eight core domains and AS when applicable. Preserve evidence of applicability or absence. Before launch, After launch and Later correspond to waves 1, 2 and 3. Compare every block and wave row against those returns. After synthesis bind the exact approved report bytes, including line endings, with SHA-256. A digest alone cannot detect an omitted finding.
+
+These two records use the report above from its title through the final newline. The investigator and repair reviewer retain separate evidence. Use actual returns in real work.
+
+```json
+{
+  "schema_version": 2, "phase": "pre-launch", "approved_phases": ["pre-launch"],
+  "candidate": "list-before", "objective": "Check saved books during a refresh", "resource_limit": 1,
+  "audit": {
+    "agent_surface": {"applicable": true, "evidence": ["src/tools.ts:6"]},
+    "report_sha256": "3771232bdb9286c4ccc1a94853d9be8c39fa200839685650fc7683f5ec8afc5e"
+  },
+  "assignments": [{
+    "id": "journey", "owner": "reader", "role": "investigator", "objective": "Trace refresh and retry",
+    "allowed_actions": ["read", "check"], "allowed_files": ["src/", "tests/"],
+    "evidence_contract": "Return source, checks and all IDs per domain",
+    "resource_constraints": "One offline check at a time", "completion_condition": "Each domain inspected",
+    "domains": ["AR","FE","BE","PE","DO","SE","QA","UX","AS"], "root_causes": [], "concurrency_group": "audit"
+  }],
+  "results": [{
+    "assignment_id": "journey", "candidate": "list-before", "status": "complete",
+    "evidence": ["review/journey.txt", "src/list.ts:28", "tests/list.test.ts:19", "src/tools.ts:6"],
+    "domains": ["AR","FE","BE","PE","DO","SE","QA","UX","AS"], "root_causes": [],
+    "actions": ["read", "check"], "changed_files": [],
+    "expected_findings": {
+      "AR": [], "FE": [{"id":"FE-H1","horizon":"Before launch"}], "BE": [], "PE": [], "DO": [], "SE": [],
+      "QA": [{"id":"QA-M1","horizon":"After launch"}], "UX": [], "AS": []
+    }
+  }]
+}
+```
+
+Use one evolving `docs/agents/remediation-report.md` for risk, owner, test, commit or reason, evidence and status per ID. Group work by wave and cause. Reconcile against prior results before repeating work. A partial wave keeps all open IDs and cannot certify completion.
+
+```json
+{
+  "schema_version": 2, "phase": "remediate", "approved_phases": ["remediate"],
+  "candidate": "list-fixed", "objective": "Preserve saved books on failed refresh", "resource_limit": 1,
+  "assignments": [{
+    "id": "repair", "owner": "author", "role": "implementer", "objective": "Separate failure from empty success",
+    "allowed_actions": ["read", "write", "check"], "allowed_files": ["src/list.ts", "tests/list.test.ts"],
+    "evidence_contract": "Test both results", "resource_constraints": "One local worktree",
+    "completion_condition": "Refresh and retry pass", "domains": [], "root_causes": ["empty-fallback"], "concurrency_group": "fix"
+  }, {
+    "id": "review", "owner": "maintainer", "role": "reviewer", "objective": "Challenge the restored list",
+    "allowed_actions": ["read", "check"], "allowed_files": ["src/", "tests/"],
+    "evidence_contract": "Report observed list after failure and deletion", "resource_constraints": "Read only",
+    "completion_condition": "Both decisions checked", "domains": [], "root_causes": [], "concurrency_group": "review"
+  }],
+  "results": [{
+    "assignment_id": "repair", "status": "complete", "candidate": "list-fixed", "evidence": ["checks/refresh.txt"],
+    "actions": ["read", "write", "check"], "changed_files": ["src/list.ts", "tests/list.test.ts"],
+    "domains": [], "root_causes": ["empty-fallback"]
+  }, {
+    "assignment_id": "review", "status": "complete", "candidate": "list-fixed", "evidence": ["review/refresh.txt"],
+    "actions": ["read", "check"], "changed_files": [], "domains": [], "root_causes": []
+  }],
+  "behavioral_change": true,
+  "tdd": {"regression":"failed refresh keeps three books", "red":{"sequence":1,"evidence":"checks/lost-list.txt"},
+          "green":{"sequence":2,"candidate":"list-fixed","evidence":"checks/refresh.txt"}},
+  "simplify": {"mode":"parent","changed_files":["src/list.ts","tests/list.test.ts"],"invalidated_checks":[],"checks":[]},
+  "findings": [
+    {"id":"FE-H1","disposition":"resolved","evidence":["src/list.ts:28","checks/refresh.txt"]},
+    {"id":"QA-M1","disposition":"resolved","evidence":["tests/list.test.ts:19","review/refresh.txt"]}
+  ]
+}
 ```

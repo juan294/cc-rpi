@@ -1009,7 +1009,7 @@
       "kind": "skill",
       "category": "helper",
       "name": "codex-simplify",
-      "source": ".codex/skills/codex-simplify",
+      "source": "templates/skills/codex-simplify",
       "harnesses": [
         "codex"
       ],

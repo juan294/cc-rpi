@@ -246,8 +246,7 @@ def load_manifest(root):
         if not isinstance(component.get("dependencies"), list):
             raise ValueError(f"{cid}: dependencies must be explicit")
     components = {component["id"]: component for component in manifest["components"]}
-    authored_skills = {str(path.parent.relative_to(root)) for directory in ("templates/skills", ".codex/skills")
-                       for path in (root / directory).glob("*/SKILL.md")}
+    authored_skills = {str(path.parent.relative_to(root)) for path in (root / "templates/skills").glob("*/SKILL.md")}
     declared_skills = {c["source"] for c in components.values() if c["kind"] == "skill"}
     if authored_skills != declared_skills:
         raise ValueError("manifest skill coverage mismatch: " + str(authored_skills ^ declared_skills))
@@ -536,6 +535,10 @@ def check_self(root, manifest):
         directory = root / (".claude/skills" if harness == "claude" else ".agents/skills")
         for component in managed:
             destination = directory / component["name"]
+            if harness == "codex" and "codex" in component["harnesses"]:
+                alternate = root / ".codex/skills" / component["name"] / "SKILL.md"
+                if alternate.is_file():
+                    raise ValueError("duplicate or unselected managed registration: " + str(alternate))
             expected = (route == "direct" and component["id"] in selected and
                         harness in component["harnesses"] and component["scope"] == "project")
             if not expected:

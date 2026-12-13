@@ -17,7 +17,7 @@ class RetirementTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        for directory in ('templates', 'scripts', '.codex/skills', '.claude-plugin', 'patterns', 'methodology'):
+        for directory in ('templates', 'scripts', '.claude-plugin', 'patterns', 'methodology'):
             shutil.copytree(ROOT / directory, self.root / directory, symlinks=True)
         for name in (LEDGER, 'GUIDE.md', 'README.md', 'CHANGELOG.md'):
             dest = self.root / name

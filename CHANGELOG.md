@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 Local candidate. Publication is pending. See the [upgrade and recovery guide](docs/migrations/v3.md).
 
+### Fixed
+
+- A blank coverage percentage now stops reporting before signing. An explicit zero and `null` retain separate meanings.
+
 ### Breaking changes
 
 - The migration guide replaces 16 obsolete command files. The `update` stub reports the rename and stops. The native `plan` and `status` commands keep their client behavior.
@@ -18,6 +22,7 @@ Local candidate. Publication is pending. See the [upgrade and recovery guide](do
 
 ### Changed
 
+- Codex now discovers the repository helper once. Its source lives with the other templates. The generated registration, invocation name and user installations stay in place.
 - Domain guidance distinguishes environment failures, stale tool handles, database privileges and worktree ownership. The symptom index covers all 63 active errors. Retrieve the historical launchd example from the optional macOS skill.
 - The [retirement ledger](.claude/rules/contributing.md) merges Rule 45 into 17, Rule 53 into 55 and Error 41 into 17. Both quoting examples and both commit ownership cases remain. All other safeguards remain active.
 - Release and CI repair check required events across every page. Release procedures verify recovery against current data and retain project-specific charter requirements. GitHub diagnostics preserve failed reads without blind retries or client upgrades.

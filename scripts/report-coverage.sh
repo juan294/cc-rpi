@@ -42,9 +42,9 @@ const integer = (name, required = false) => {
 };
 const numeric = (name) => {
   const raw = env[name];
-  if (!raw || raw === "null") return null;
+  if (raw === "null") return null;
   const value = Number(raw);
-  if (!Number.isFinite(value) || value < 0 || value > 100) fail(`${name} must be null or between 0 and 100`);
+  if (!raw?.trim() || !Number.isFinite(value) || value < 0 || value > 100) fail(`${name} must be null or between 0 and 100`);
   return value;
 };
 if (!/^[0-9a-fA-F]{40}$/.test(env.SOURCE_COMMIT_SHA ?? "")) fail("SOURCE_COMMIT_SHA must be a 40-character SHA");
