@@ -181,13 +181,9 @@ investigator can cover several compatible domains; eight domains do not require
 eight model instances. Absence of a frontend or service is an inspected fact,
 not permission to silently omit a core domain.
 
-Findings retain the required ID grammar, fields, regression-risk reasoning and
-`file:line` evidence. Coverage gaps block audit acceptance. Remediation resolves
-all confirmed actionable findings within authorized scope; severity/time horizon
-order the work. An S3 or S4 finding may instead become an owner-approved
-accepted known issue, recorded with its severity and reason and fixed in a later
-release. False positives need evidence. Architectural decisions or explicitly deferred scope receive local
-owner-reviewed dispositions, not invented completion or automatic external issues.
+Capture each reviewer's IDs and horizons before writing the [16-section report](templates/references/audit-report.md). Check each block and wave entry against that inventory. Preserve the original report bytes and coverage. New audits and repairs require [v2 dispatch](templates/references/dispatch.md) even with one investigator. Old v1 records support historical inspection only.
+
+Verify each disposition against its evidence and the repair candidate. A rejected remedy can leave a real defect open. Architectural exceptions require owner review. Only explicit owner approval for a specific S3 or S4 issue with evidence and reason allows deferral. Carry it into the release notes. Do not infer publication authority from the verdict.
 
 ## Verification, diagnostics and release
 

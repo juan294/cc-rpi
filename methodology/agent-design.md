@@ -529,19 +529,11 @@ mandatory. Missing coverage blocks acceptance:
 | **Product Designer / UX Lead** | Visual hierarchy, design-system gaps, component reuse, messaging/voice, a11y, error/empty/loading states |
 | **Agent Surface Engineer** (conditional) | Tool inventory and overlap, naming, input schemas vs. handler validation, error recovery text, registration lifecycle, adapter isolation, eval coverage |
 
-Each produces findings carrying a 5-tier severity (launch-blocker / high /
-medium / low / strategic), a 3-tier time horizon (Before launch / After
-launch / Later), an evidence-or-inference label, a stable finding ID, and
-file:line refs. Results synthesize into a 16-section report with a verdict:
-READY, CONDITIONAL, or NOT READY. `rpi-remediate` preserves every finding ID
-and resolves confirmed actionable findings through review, repair, simplification
-and verification. Severity/time horizon order the work, not automatic deferral.
-False positives need evidence; a genuine new architectural decision receives an
-explicit local disposition and owner review. An S3 or S4 finding (below the
-release-blocking S1/S2 level) may become an owner-approved accepted known issue,
-recorded with its severity and reason and fixed in a later release. External issues require authorization.
+Each investigator returns evidence by assigned domain, including explicit empty results, and the original finding IDs and time horizons. Preserve the returns independently before synthesis. A shared cause can reduce repair work while each finding keeps its own ID, severity, horizon, evidence or inference, `file:line` and regression risk.
 
-See the canonical [rpi-pre-launch skill](../templates/skills/rpi-pre-launch/SKILL.md) for the full audit contract.
+Keep all 16 sections in the [audit report](../templates/references/audit-report.md), plus 11a when agents can use exposed tools. Compare blocks and wave entries with the original inventory. Preserve the approved report bytes and coverage together. [Dispatch](../templates/references/dispatch.md) checks version 2 at audit, resume and final repair. A readable historical record cannot certify missing coverage.
+
+Resolve confirmed findings with independent review, simplification and verification. Reject false positives with evidence. Refer architectural decisions to the owner. Defer a known issue only with verified, explicit approval for that ID, release severity S3 or S4, evidence and reason. Preserve open items across waves. External issues require authorization.
 
 ---
 

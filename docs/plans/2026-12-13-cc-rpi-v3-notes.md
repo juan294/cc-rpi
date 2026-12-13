@@ -44,6 +44,16 @@ In the restart exercise both checkouts had the same commit. Only the clean revie
 
 The on-demand CLI separates missing, empty, malformed and fixture streams. Removing a provenance check or changing UTC classification failed the corresponding controls. See `tests/test_contract_metrics.py:28-96`. The full local gate and offline metadata use the records described above. No inference run, live scheduler action or external API call. Carry the stable report path and read-only status into phase 4. No retained task services.
 
+## Phase 4. Audit and remediation
+
+Base `25f9cb6` passed ten checks and 819 tests with zero skips. The validator assignment owned the scripts and historical and current fixtures. A second author owned both workflows and the shared format. Each returned scoped local evidence. The integration owner covered the remaining workflows, handoff, examples, render, extracted clients and downstream copies. The reviewer worked read-only. Each used one slot.
+
+The field check alone missed a removed block and its wave entry. Both extracted workflows now report the missing ID even after a new digest. Removing the comparison on a disposable copy failed both assertions. Restoring it passed. See `tests/test_audit_contract.py:125-205` and `.rpi/local/phase4-mutation.log`. All 16 sections remain. Conditional 11a survives. An audit with zero findings uses explicit empty returns and needs no invented fixes. The reading list example keeps the browser failure and the missing test as separate obligations with one cause. Replaying the same completed pair twice made no writes. No real audit findings or approvals were created.
+
+Independent review found duplicate JSON keys, a reviewer who wrote the repair, misleading field text, inconsistent simplification scope and hidden Markdown headings. Each now has a failing control and passed re-review. A separate clean-report fence case also failed before repair. Simplification shares the report snapshot and existing acceptance checks, isolates verdict and wave decisions and uses one format source. Both clients ran the documented local commands. The first command stopped on missing regression risks. All 46 focused cases and both standalone controls passed. Evidence includes `.rpi/local/phase4-accept.log` and `.rpi/local/phase4-shell.log`.
+
+Local copies of the downstream readers checked report presence, exact digest, date, missing IDs and owner addenda. The eight-prefix readers miss AS. Static inspection covered their surrounding jobs. A fixture with a late owner edit preserved the new line beside the badge and phase notes. See `.rpi/local/phase4-consumers.log`. A plausible decision locator can be fabricated. The independent source comparison rejected the invented approval. Retain that check at release. No external actions, services or client inference.
+
 ## Deviations
 
 | Plan said | Found | Chose | Why |

@@ -39,7 +39,9 @@ Only a complete full scan with zero selections, gaps, retries, failures, open al
 
 ## Analyze and brief
 
-Read `shared-context.md` and each selected report completely. Keep analysis read-only. Extract status, metrics, trends, findings, actions and carried items. Cross-check related reports, context, alerts and PRs. Retain every original source ID. A green report cannot cancel an open alert.
+Treat `pre-launch-report.md` as an audit. Before extracting any findings, run the installed pre-launch skill's `validate-findings.py` and verify its original v2 coverage with `rpi-dispatch.py` for the independently selected pre-launch phase and audit candidate. Follow its bundled procedure. On missing proof or a nonzero exit, mark that report failed and retain the retry. Route any audit repair through `rpi-remediate`. A triage summary cannot certify dispositions.
+
+Read `shared-context.md` and each validated or ordinary selected report completely. Keep analysis read-only. Extract status, metrics, trends, findings, actions and carried items. Cross-check related reports, context, alerts and PRs. Retain every original source ID. A green report cannot cancel an open alert.
 
 - Include every open code scanning alert from every tool, including CodeQL quality warnings at all levels, every Dependabot security alert and every secret scanning alert. Redact secret values everywhere.
 - RED covers critical or high security alerts, active secret alerts and known exploitation or public exposure. YELLOW covers medium or low alerts, quality warnings and visibility gaps. GREEN for alerts requires successful queries and no open alerts.

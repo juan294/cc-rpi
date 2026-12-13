@@ -340,6 +340,10 @@
       "dependencies": [],
       "resources": [
         {
+          "source": "templates/references/audit-report.md",
+          "destination": "references/audit-report.md"
+        },
+        {
           "source": "templates/scripts/validate-findings.py",
           "destination": "scripts/validate-findings.py"
         },
@@ -417,6 +421,10 @@
       "selection": "default",
       "dependencies": [],
       "resources": [
+        {
+          "source": "templates/references/audit-report.md",
+          "destination": "references/audit-report.md"
+        },
         {
           "source": "templates/scripts/validate-findings.py",
           "destination": "scripts/validate-findings.py"

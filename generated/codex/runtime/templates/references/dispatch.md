@@ -1,158 +1,115 @@
 # Bounded assignment and audit handoffs
 
-Use a structured handoff when coordinating delegated results or proving audit
-coverage. A tiny parent-owned edit does not need a separate JSON artifact. The
-parent still checks the applicable phase, review and verification requirements.
-
-The bundled `scripts/rpi-dispatch.py` checks a completed JSON handoff. It does not
-create agents, run commands, verify the truth of evidence strings, measure the
-worktree, grant permissions or replace an adopter's release charter. In particular,
-it never relaxes a project's eight-maneuver release validator. Read referenced
-evidence and compare actual changed scope before accepting a successful result.
+Use a handoff for delegated results. A small parent-owned task outside audit and remediation can use the current record. New audits and repairs always need v2, including parent-only work. The helper validates supplied records. Check the original evidence, actual diff, owner decisions and release charter separately. A pass cannot verify a signature, authorize work or replace a missing maneuver.
 
 ## Invocation
 
-Resolve the helper relative to the active installed skill directory. Run it with
-the local handoff path; for pre-launch audits, also pass the Markdown report using
-`--report`. The existing `validate-findings.py` remains usable independently with
-its unchanged report argument and `--self-test` interface. Dispatch loads that
-validator beside itself when a report or finding dispositions are supplied.
+Resolve both scripts together under the active skill. The shell example assumes `skill` names that directory, `audit_candidate` is the independently verified audit identity and `repair_candidate` is the measured repair identity. Run from the project root. Stop on any nonzero exit. Never parse a report after field validation fails.
 
 ```sh
-python3 scripts/rpi-dispatch.py docs/agents/dispatch.json --report docs/agents/pre-launch-report.md
+set -eu
+report=docs/agents/pre-launch-report.md
+coverage=docs/agents/pre-launch-coverage.json
+python3 "$skill/scripts/validate-findings.py" "$report"
+python3 "$skill/scripts/rpi-dispatch.py" "$coverage" --expect-phase pre-launch --current-candidate "$audit_candidate" --report "$report"
 ```
 
-On resume, measure the actual candidate using the project's candidate helper or
-documented equivalent and pass its identity with `--current-candidate`. An omitted
-argument performs structural checks only; it cannot prove that the saved handoff
-still matches the checkout. A mismatch invalidates the saved acceptance claim.
-Follow the [durable handoff procedure](handoff.md) before continuing.
+Run these checks at synthesis, before any repair and on resume. The first checks fields only. Verify the approved original snapshot separately from the live repair checkout and existing decisions. Never substitute the repaired tip for the audit candidate. At completion run the checks above and then the following command.
 
-Exit 0 means the supplied structure is complete, 1 reports acceptance gaps, and 2
-reports unreadable or malformed input. None of these exit codes authorizes work.
+```sh
+python3 "$skill/scripts/rpi-dispatch.py" docs/agents/remediation-coverage.json --expect-phase remediate --current-candidate "$repair_candidate" --report "$report" --coverage "$coverage"
+```
 
-## Schema version 1
+Supply the expected phase from the active workflow. Never trust a record to select its own checks. Preserve the source pair unchanged. On a mismatch recover the approved bytes and reviewer returns, reconcile earlier decisions and repeat invalidated work. For other workflows run `python3 "$skill/scripts/rpi-dispatch.py" docs/agents/dispatch.json --current-candidate "$candidate"` with the measured identity. Follow the [handoff](handoff.md).
 
-The top-level object has `schema_version: 1`, nonempty `objective` and `candidate`,
-`phase`, `approved_phases`, `resource_limit`, `assignments` and `results`.
+Exit 0 confirms structural completion, 1 signals validation gaps and 2 signals an input or usage error. To inspect historical v1 audit or repair records, use the separate `--inspect-v1` option with the historical handoff and `--report`. Exit 3 means readable history only. Never convert it in place. Recover independent returns or repeat the affected reviews before v2 acceptance.
 
-- `phase` is one of `research`, `assess`, `plan`, `implement`, `pre-launch`,
-  `remediate`, `simplify`, `update-docs`, `release`, `validate`. It must occur in
-  `approved_phases`, which records the existing authorized scope. If `next_phase`
-  is supplied, it must also be approved; otherwise stop at the acceptance boundary.
-- `candidate` identifies the tested source inputs, including relevant uncommitted
-  changes. A commit hash alone does not identify a dirty worktree.
-- `resource_limit` is the effective simultaneous **implementer** limit, an integer
-  from 1 through 3 after accounting for available slots and resource contention.
-  It is not an investigator quota or a requirement to use three agents.
-- Each assignment has a unique `id`, `owner`, `role` (`investigator`, `implementer`
-  or `reviewer`), `objective`, `allowed_actions`, `allowed_files`,
-  `evidence_contract`, `resource_constraints`, `completion_condition`, `domains`,
-  `root_causes`, and `concurrency_group`. Text fields are nonempty. Actions/files
-  are nonempty string lists; domains/root causes may be empty lists. Domains use
-  the existing AR/FE/BE/PE/DO/SE/QA/UX/AS tokens. Use the same concurrency group for
-  assignments that may overlap in time. Different groups mean sequential work,
-  not permission to hide simultaneous implementers from the limit.
-  The limit counts distinct implementer owners, so one owner may hold multiple
-  bounded work units without being counted as multiple agents.
-- File scope uses literal repository-relative paths; a trailing slash includes a
-  directory's descendants. Globs are not expanded. Absolute and traversal paths
-  in changed-file results are rejected. Actions are descriptive names; `write`
-  must be declared when reporting changed files. Audit actions are `read` or
-  `check`, and must not mutate source. Runtime permission guards remain separate.
-- Each result has `assignment_id`, `status`, `candidate`, `evidence`, `domains`,
-  `root_causes`, `actions`, and `changed_files`. The last five fields are string
-  lists; evidence must be nonempty. A result counts only if its status is
-  `complete`, its candidate matches, and its claimed actions/files stay in scope.
-  All assigned domains and root causes must be returned. Failed, stale, duplicate,
-  missing or out-of-scope results block acceptance. Report a failed result rather
-  than quietly removing its assignment or dropping the affected coverage.
+## Shared record
 
-Group failures by likely cause. Twenty tests broken by one fixture may belong to
-one assignment with one `root_causes` token and evidence from all affected tests.
-The parent verifies that grouping rather than equating test count with team size.
-Implementation and remediation require a completed current-candidate `reviewer`
-result from an owner who is not an implementer in this handoff. A failed reviewer
-does not become a completed review because another agent completed their work.
+Use `schema_version` 2 for `pre-launch` and `remediate` and 1 for unrelated phases. Reject duplicate JSON keys. Record a nonempty `objective` and `candidate` identifying all tested inputs including uncommitted changes. A SHA alone cannot identify a dirty worktree. Record the source inputs before producing evidence. In projects that track reports, keep a separate identity for the final tree. A coverage file cannot contain its own digest. Verify that only the named evidence outputs differ, rerun affected checks and apply the project gate to all tracked changes.
 
-## Audit coverage
+- Include `phase` in `approved_phases`. Supported phases are `research`, `assess`, `plan`, `implement`, `pre-launch`, `remediate`, `simplify`, `update-docs`, `release` and `validate`. Set `next_phase` only when approved.
+- Set `resource_limit` from 1 to 3 using available capacity. Count distinct simultaneous implementer owners. Use the same `concurrency_group` for overlapping work. Group related failures by cause. Twenty failures in one fixture can share an assignment if its evidence covers all twenty.
+- Each entry in `assignments` needs a unique `id`, `owner`, `role` (`investigator`, `implementer` or `reviewer`), `objective`, `allowed_actions`, `allowed_files`, `evidence_contract`, `resource_constraints`, `completion_condition`, `domains`, `root_causes` and `concurrency_group`. Require nonempty text and nonempty lists of actions and files. Domains and causes may be empty lists. Use literal repository-relative paths. A trailing slash includes descendants. Avoid globs, absolute paths and traversal.
+- Return one entry per assignment in `results`. Include `assignment_id`, `status`, `candidate` and five string lists, `evidence`, `domains`, `root_causes`, `actions` and `changed_files`. Evidence must be nonempty. Use `complete` only for work done on the named candidate. Return every assigned cause and domain. Keep actions and files in scope. Declare `write` for changes. Audit work allows only `read` and `check`.
+- Keep missing, failed, stale and incomplete work visible until recovered. Require a completed independent review on the current candidate for implementation and remediation. A contributor who edited the candidate in any assignment cannot count as its independent reviewer.
 
-Pre-launch handoffs add `audit.agent_surface` containing boolean `applicable` and
-a nonempty `evidence` list recording inspected detection evidence or absence. All
-eight core domains are required; AS is additionally required when applicable.
-A domain with no corresponding implementation is still inspected and reported as
-completed with the evidence of absence. Core domains cannot be dropped as N/A.
-One investigator can cover multiple compatible domains, including all eight when
-scope permits. This is coverage of domains, not a fixed number of model instances.
+## Audit and repair example
 
-Pass `--report` for every audit. Finding IDs, required fields and `file:line`
-references are validated without changing their existing grammar. Duplicate IDs
-and empty required fields are rejected. AS findings require applicable completed
-AS coverage. The report keeps its existing 16-section structure and remediation
-anchors. An incomplete audit must not claim READY or a completed acceptance.
+Keep the original domain returns with their evidence before synthesis. In each result map every inspected domain to its original IDs and exact horizons under `expected_findings`. An empty list records an inspected domain. Cover all eight core domains and AS when applicable. Preserve evidence of applicability or absence. Before launch, After launch and Later correspond to waves 1, 2 and 3. Compare every block and wave row against those returns. After synthesis bind the exact approved report bytes, including line endings, with SHA-256. A digest alone cannot detect an omitted finding.
 
-This complete example records one investigator covering a small command-line
-project. Replace its factual claims with actual observations when using it.
+The two fictional records below accompany the reading list example in the audit report reference bundled with pre-launch and remediation. The report starts at its title and includes the final newline. The investigator and repair reviewer retain separate evidence. Use actual returns in real work.
 
 ```json
 {
-  "schema_version": 1,
-  "objective": "Audit launch readiness of the local command-line parser",
-  "phase": "pre-launch",
-  "approved_phases": ["pre-launch"],
-  "candidate": "parser-audit-snapshot-1",
-  "resource_limit": 1,
+  "schema_version": 2, "phase": "pre-launch", "approved_phases": ["pre-launch"],
+  "candidate": "list-before", "objective": "Check saved books during a refresh", "resource_limit": 1,
   "audit": {
-    "agent_surface": {"applicable": false, "evidence": ["src/main.py:1: command-line entry point; no agent tools"]}
+    "agent_surface": {"applicable": true, "evidence": ["src/tools.ts:6"]},
+    "report_sha256": "3771232bdb9286c4ccc1a94853d9be8c39fa200839685650fc7683f5ec8afc5e"
   },
   "assignments": [{
-    "id": "audit-core", "owner": "investigator", "role": "investigator",
-    "objective": "Inspect all core domains, including evidence of absent UI and services",
+    "id": "journey", "owner": "reader", "role": "investigator", "objective": "Trace refresh and retry",
     "allowed_actions": ["read", "check"], "allowed_files": ["src/", "tests/"],
-    "evidence_contract": "Domain models, source references, local check results and findings",
-    "resource_constraints": "One local check at a time; no remote compute",
-    "completion_condition": "Return coverage and all findings for every assigned domain",
-    "domains": ["AR", "FE", "BE", "PE", "DO", "SE", "QA", "UX"],
-    "root_causes": [], "concurrency_group": "audit"
+    "evidence_contract": "Return source, checks and all IDs per domain",
+    "resource_constraints": "One offline check at a time", "completion_condition": "Each domain inspected",
+    "domains": ["AR","FE","BE","PE","DO","SE","QA","UX","AS"], "root_causes": [], "concurrency_group": "audit"
   }],
   "results": [{
-    "assignment_id": "audit-core", "status": "complete", "candidate": "parser-audit-snapshot-1",
-    "evidence": ["src/main.py:1", "docs/agents/parser-audit-checks.log"],
-    "domains": ["AR", "FE", "BE", "PE", "DO", "SE", "QA", "UX"],
-    "root_causes": [], "actions": ["read", "check"], "changed_files": []
+    "assignment_id": "journey", "candidate": "list-before", "status": "complete",
+    "evidence": ["review/journey.txt", "src/list.ts:28", "tests/list.test.ts:19", "src/tools.ts:6"],
+    "domains": ["AR","FE","BE","PE","DO","SE","QA","UX","AS"], "root_causes": [],
+    "actions": ["read", "check"], "changed_files": [],
+    "expected_findings": {
+      "AR": [], "FE": [{"id":"FE-H1","horizon":"Before launch"}], "BE": [], "PE": [], "DO": [], "SE": [],
+      "QA": [{"id":"QA-M1","horizon":"After launch"}], "UX": [], "AS": []
+    }
   }]
+}
+```
+
+Use one evolving `docs/agents/remediation-report.md` for risk, owner, test, commit or reason, evidence and status per ID. Group work by wave and cause. Reconcile against prior results before repeating work. A partial wave keeps all open IDs and cannot certify completion.
+
+```json
+{
+  "schema_version": 2, "phase": "remediate", "approved_phases": ["remediate"],
+  "candidate": "list-fixed", "objective": "Preserve saved books on failed refresh", "resource_limit": 1,
+  "assignments": [{
+    "id": "repair", "owner": "author", "role": "implementer", "objective": "Separate failure from empty success",
+    "allowed_actions": ["read", "write", "check"], "allowed_files": ["src/list.ts", "tests/list.test.ts"],
+    "evidence_contract": "Test both results", "resource_constraints": "One local worktree",
+    "completion_condition": "Refresh and retry pass", "domains": [], "root_causes": ["empty-fallback"], "concurrency_group": "fix"
+  }, {
+    "id": "review", "owner": "maintainer", "role": "reviewer", "objective": "Challenge the restored list",
+    "allowed_actions": ["read", "check"], "allowed_files": ["src/", "tests/"],
+    "evidence_contract": "Report observed list after failure and deletion", "resource_constraints": "Read only",
+    "completion_condition": "Both decisions checked", "domains": [], "root_causes": [], "concurrency_group": "review"
+  }],
+  "results": [{
+    "assignment_id": "repair", "status": "complete", "candidate": "list-fixed", "evidence": ["checks/refresh.txt"],
+    "actions": ["read", "write", "check"], "changed_files": ["src/list.ts", "tests/list.test.ts"],
+    "domains": [], "root_causes": ["empty-fallback"]
+  }, {
+    "assignment_id": "review", "status": "complete", "candidate": "list-fixed", "evidence": ["review/refresh.txt"],
+    "actions": ["read", "check"], "changed_files": [], "domains": [], "root_causes": []
+  }],
+  "behavioral_change": true,
+  "tdd": {"regression":"failed refresh keeps three books", "red":{"sequence":1,"evidence":"checks/lost-list.txt"},
+          "green":{"sequence":2,"candidate":"list-fixed","evidence":"checks/refresh.txt"}},
+  "simplify": {"mode":"parent","changed_files":["src/list.ts","tests/list.test.ts"],"invalidated_checks":[],"checks":[]},
+  "findings": [
+    {"id":"FE-H1","disposition":"resolved","evidence":["src/list.ts:28","checks/refresh.txt"]},
+    {"id":"QA-M1","disposition":"resolved","evidence":["tests/list.test.ts:19","review/refresh.txt"]}
+  ]
 }
 ```
 
 ## Applicable acceptance records
 
-Record these fields when the corresponding work applies. The parent determines
-applicability from the actual request and diff; omitting a record cannot excuse a
-required check or create an exemption.
+Determine applicability from the request and actual diff. Missing evidence cannot exempt required work.
 
-- Behavioral code changes: set `behavioral_change: true`, and supply
-  `tdd: {regression, red: {sequence, evidence}, green: {sequence, evidence,
-  candidate}}`. Sequence values are nonnegative integers, RED precedes GREEN,
-  and GREEN matches the current candidate. Both evidence fields identify actual
-  captured results for the named regression; an ordering claim alone is not TDD.
-- Finding dispositions: `findings` is a list of `{id, disposition, evidence}`.
-  Disposition is `resolved`, `rejected` with false-positive evidence, or
-  `architectural_exception` with nonempty `owner_review` recording the actual
-  decision. Supply the source report with `--report` to check every report ID has
-  exactly one disposition. Unresolved actionable findings block acceptance.
-  Explicitly deferred waves remain outside this completed-work artifact until
-  their authorized work is done; do not label them resolved.
-- Simplify: `simplify: {mode, changed_files, invalidated_checks, checks}` with mode
-  `parent` or `standalone`. The parent mode returns exact changed scope and
-  invalidated check IDs. Aggregate changed files must equal the union of changed
-  files in successful scoped results; omitted or invented scope is rejected.
-  Standalone requires each invalidated check in `checks`
-  as `{id, status: "pass", candidate, evidence}` for the current candidate.
-- Existing decisions: optional `context: {supplied_version, docs_authorized}`
-  records the supplied version and boolean docs authorization. Optional
-  `decisions_requested` lists pending decision names. `release_version` and
-  `docs_authorization` are rejected there when already supplied. New production
-  authorization remains a separate decision; these fields are never consent.
-
-Adopter-specific release tests, permission approvals and full local verification
-remain required independently of this artifact's structural validation.
+- For behavior changes set `behavioral_change` to true. Use `tdd` as in the example with the same regression, nonnegative integer sequence numbers, red before green and the green candidate matching the current one. Check the actual failing and passing output.
+- Each entry in `findings` needs a unique `id`, a `disposition` and a nonempty `evidence` list. Use `resolved` after verification, `rejected` for a demonstrated false positive or `architectural_exception` with `owner_review` for an owner-reviewed decision. A bad remedy alone leaves the defect open. Complete remediation needs one disposition per original finding.
+- For `accepted_known_issue` include `release_severity` S3 or S4, `reason` and an `owner_approval` reference ending in `#` and the exact ID, such as `decisions.md:5#FE-H1`. Use a single token without spaces. Open that source independently. Verify the decision, severity, reason and release. A missing, conflicting or fabricated decision leaves the finding open even if the structure passes. Include approved issues in release notes. Never defer S1 or S2. A strategic ID cannot establish release severity.
+- In `simplify` use `mode` of `parent` or `standalone`. Return `changed_files` equal to the union of successful changes and list `invalidated_checks`. For standalone work include each invalidated check in `checks` with `id`, `status` of `pass`, `candidate` and `evidence`. In parent mode set `checks` to an empty list and return required reruns to the gate owner.
+- Optional `context` records `supplied_version` and boolean `docs_authorized`. Omit already supplied `release_version` and `docs_authorization` from `decisions_requested`. Production authorization remains separate. Verify adopter gates and release charters independently.

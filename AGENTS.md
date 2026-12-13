@@ -61,11 +61,9 @@ Do not bulk-stage `docs/research/`. Curated plans/research in new adopters are
 versioned knowledge; `docs/agents/` is ignored here under public-repo Rule #70.
 Keep raw runtime observations, schemas, telemetry and recovery in `.rpi/local/`.
 
-Run `.claude/scripts/validate-findings.py` on a pre-launch report before parsing
-it for remediation; a nonzero result blocks dependent work. Preserve every
-confirmed finding's disposition. The portable contract metrics aggregator accepts
-`{ts, session_id, hook, decision, rule, file}` JSONL; an absent stream is unobserved.
-When a guard blocks, report `BLOCKED / WHY / FIX` with a runnable fix.
+Run `.claude/scripts/validate-findings.py` on a pre-launch report before parsing it for remediation. A nonzero result blocks dependent work. Verify v2 dispatch against the original coverage and exact report before repair and on resume. Check all dispositions against the final repair candidate. Historical inspection cannot certify completion.
+
+The portable contract metrics aggregator accepts `{ts, session_id, hook, decision, rule, file}` JSONL. An absent stream is unobserved. When a guard blocks, report `BLOCKED / WHY / FIX` with a runnable fix.
 
 <!-- rpi:rule-map:start -->
 ## Conditional rule access

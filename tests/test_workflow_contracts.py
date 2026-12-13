@@ -47,7 +47,9 @@ class WorkflowContracts(unittest.TestCase):
         self.dispatch = load('rpi-dispatch')
         self.findings = load('validate-findings')
 
-    def errors(self, document, report=None, current_candidate=None):
+    def errors(self, document, report=None, current_candidate=None, historical=False):
+        if historical:
+            return self.dispatch.inspect_v1(document, report_bytes=report.encode())
         return self.dispatch.validate(document, report_text=report, current_candidate=current_candidate)
 
     def assertRejected(self, document, text, **kwargs):
@@ -120,18 +122,18 @@ class WorkflowContracts(unittest.TestCase):
     def test_narrow_parent_only_research_has_no_fanout_requirement(self):
         self.assertEqual(self.errors(narrow()), [])
 
-    def test_one_agent_can_complete_all_eight_core_domains_without_findings(self):
-        self.assertEqual(self.errors(self.audit(), report='## Audit\nNo findings.\n'), [])
+    def test_historical_zero_finding_audit_remains_readable(self):
+        self.assertEqual(self.errors(self.audit(), historical=True, report='## Audit\nNo findings.\n'), [])
 
     def test_conditional_agent_surface_needs_detection_evidence_and_completed_result(self):
         document = self.audit()
         document['audit']['agent_surface']['applicable'] = True
-        self.assertRejected(document, 'coverage gap: AS', report='No findings')
+        self.assertRejected(document, 'coverage gap: AS', historical=True, report='No findings')
         document['assignments'][0]['domains'].append('AS')
         document['results'][0]['domains'].append('AS')
-        self.assertEqual(self.errors(document, report=self.findings.VALID_FIXTURE), [])
+        self.assertEqual(self.errors(document, historical=True, report=self.findings.VALID_FIXTURE), [])
         document['audit']['agent_surface']['evidence'] = []
-        self.assertRejected(document, 'agent_surface.evidence', report='No findings')
+        self.assertRejected(document, 'agent_surface.evidence', historical=True, report='No findings')
 
     def test_failed_or_missing_result_is_a_coverage_gap_even_if_assignment_exists(self):
         for status in ['failed', 'missing']:
@@ -140,8 +142,8 @@ class WorkflowContracts(unittest.TestCase):
                 document['results'] = []
             else:
                 document['results'][0]['status'] = status
-            self.assertRejected(document, 'coverage gap: AR', report='No findings')
-            self.assertRejected(document, 'required result', report='No findings')
+            self.assertRejected(document, 'coverage gap: AR', historical=True, report='No findings')
+            self.assertRejected(document, 'required result', historical=True, report='No findings')
 
     def test_assignment_cannot_claim_unassigned_domains_or_unknown_result(self):
         document = narrow()
@@ -153,8 +155,8 @@ class WorkflowContracts(unittest.TestCase):
     def test_stale_candidate_cannot_supply_coverage_or_independent_review(self):
         document = self.audit()
         document['results'][0]['candidate'] = 'old-tree'
-        self.assertRejected(document, 'stale result', report='No findings')
-        self.assertRejected(document, 'coverage gap', report='No findings')
+        self.assertRejected(document, 'stale result', historical=True, report='No findings')
+        self.assertRejected(document, 'coverage gap', historical=True, report='No findings')
         self.assertRejected(narrow(), 'resume candidate mismatch', current_candidate='new-tree')
 
     def test_implementation_requires_completed_independent_reviewer(self):
@@ -306,7 +308,7 @@ class WorkflowContracts(unittest.TestCase):
                        self.findings.VALID_FIXTURE.replace('**Recommendation:** batch the lookups with a single join.', '**Recommendation:**')]:
             self.assertTrue(self.findings.validate_text(report))
         document = self.audit()
-        self.assertRejected(document, 'AS findings without applicable coverage', report=self.findings.VALID_FIXTURE)
+        self.assertRejected(document, 'AS findings without applicable coverage', historical=True, report=self.findings.VALID_FIXTURE)
 
     def test_malformed_artifact_and_cli_failure_are_corrective_and_read_only(self):
         for malformed in [None, [], {'schema_version': True}, {'schema_version': 1, 'assignments': 'x'}]:
@@ -349,7 +351,7 @@ class WorkflowContracts(unittest.TestCase):
         document['assignments'][0]['allowed_actions'].append('write')
         document['results'][0]['actions'].append('write')
         document['results'][0]['changed_files'] = ['src/main.py']
-        self.assertRejected(document, 'audit assignments must be read-only', report='No findings')
+        self.assertRejected(document, 'audit assignments must be read-only', historical=True, report='No findings')
 
     def test_extracted_report_validation_does_not_write_source_caches(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -360,9 +362,10 @@ class WorkflowContracts(unittest.TestCase):
             (root / 'report.md').write_text('## Audit\nNo findings.\n')
             before = {path.name: path.read_bytes() for path in root.iterdir()}
             completed = subprocess.run([sys.executable, str(root / 'rpi-dispatch.py'),
-                                        str(root / 'handoff.json'), '--report', str(root / 'report.md')],
+                                        str(root / 'handoff.json'), '--inspect-v1', '--report', str(root / 'report.md')],
                                        capture_output=True, text=True)
-            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertEqual(completed.returncode, 3, completed.stderr)
+            self.assertIn('HISTORY ONLY', completed.stdout)
             self.assertEqual({path.name: path.read_bytes() for path in root.iterdir() if path.is_file()}, before)
             self.assertEqual(set(path.name for path in root.iterdir()), set(before))
 

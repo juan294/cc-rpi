@@ -24,7 +24,7 @@ Follow the [installation guide](GUIDE.md#installation) to choose a direct or plu
 
 ## Documentation
 
-- [Workflow guide](GUIDE.md), [examples](examples/README.md) and [3.0 migration notes](docs/migrations/v3.md)
+- [Workflow guide](GUIDE.md), [audit and repair evidence](GUIDE.md#implementation-and-audit-discipline), [examples](examples/README.md) and [3.0 migration notes](docs/migrations/v3.md)
 - [Client compatibility](docs/compatibility.md) and [migration from v1](docs/migrations/v2.md)
 - [Methodology](methodology/README.md), [contributing](CONTRIBUTING.md), and [changelog](CHANGELOG.md)
 - [GitHub Discussions](https://github.com/juan294/cc-rpi/discussions) for questions and ideas
