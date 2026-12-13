@@ -1,62 +1,26 @@
 ---
 name: rpi-update
-description: "Reconcile an installed RPI project with an explicit local source using recoverable ownership baselines, preserving local changes and reporting conflicts."
+description: "Compare a project with a verified local RPI source. Preview drift and overlay changes before applying an authorized update."
 ---
 
-# Update an Installed RPI Project
+# Update an installed project
 
-Reconcile an explicit installed project with a verified local source/package.
-Support interactive and unattended execution without guessing ownership.
+Read the [lifecycle contract](references/lifecycle-contract.md) completely. Verify the absolute local source and project paths against the request, direct user-scope receipt or native package (Claude root, Codex `runtime/`). Read `.rpi/manifest.json`, baselines and the project source receipt. Run `check` and `diagnose` before planning. For version, status or comparison only, return the read-only results and stop before creating a plan or handoff.
 
-Read [the lifecycle contract](references/lifecycle-contract.md) completely.
-Resolve the installed package/source and target project from actual metadata and
-the request; do not assume the current directory is the intended target. Use the
-ownership-aware engine's explicit source/target plan/apply interface. Skill
-invocation or tool visibility does not grant extra authority.
+- After resolving any interrupted transaction, stop for missing ownership or `detached`. Preserve legacy `.claude/cc-rpi-sync.json` evidence and custom aliases. Adoption requires a separate request. A legacy update notice only reports the rename.
+- For a launcher request bind Source, Target and Harness literally. Match any supplied Route to installed ownership. Preserve each selected client's recorded route and domains when omitted. The provider running this skill cannot select the target clients. Never retry a partial update through another provider.
+- Keep this operation project-scoped. Leave shared user skills, plugin caches, model defaults, schedules and the source alone. No fetch, pull, remote actions or Vercel Previews.
 
-## Inspect and plan
+## Preview
 
-1. Read `.rpi/manifest.json`, recoverable baselines and source receipt. For legacy
-   adoption, inspect `.claude/cc-rpi-sync.json` and known v1 candidates without
-   treating matching filenames as ownership. If no adoption evidence exists,
-   report that fact and use `rpi-adopt` only if authorized.
-2. Confirm the local source identity, installed revision and selected components.
-   Fetching/pulling a source is separate from reconciliation and must preserve
-   dirty work; never update native plugin caches with the file-sync engine.
-3. Compare installed bytes with both baseline and selected upstream bytes even
-   when the upstream revision is unchanged. Detect missing or damaged installed
-   files and resources; do not declare an unchanged revision healthy by itself.
-4. Read changed rules/workflow knowledge as needed. Generate the engine's explicit
-   `update` plan and inspect per-file/block/key dispositions: unchanged, new,
-   upstream-only, local-only, merged, conflict, missing/damaged and retained.
+1. Compare actual files, modes and bundled resources against both baseline and upstream even at the same revision. Read changed procedures and rules. Save `plan --action update --scope project` with a fresh `--output` path. Pass `--allow-capabilities` only for explicitly authorized changes.
+2. Show the source and installed identities, exact file, block and key changes, drift, damaged or missing resources, retained edits, conflicts and recovery paths. Keep owner instructions, settings, permissions, environment, hooks, extensions and branch policy. Redact private values.
+3. For each affected `.rpi/project/` overlay show `written_against` and each client's target and status from `details` in `project_overlays`. Compare installed and proposed manifest entries by `source.procedure_sha256` and `source.authority_sha256`. Flag changes, legacy hashes, divergent copies and unverified plugins. Review declarations against changed stock. Preserve owner text and headers.
 
-## Apply safely
+## Apply and verify
 
-Apply the safe reviewed plan within existing authorization. Unattended runs may
-apply safe owned updates, but preserve conflicts and return a diagnostic rather
-than prompting indefinitely or overwriting. Preserve:
+- Recheck source, target and preimages. For an authorized `ready` plan show and run `apply --plan` with the exact saved path. Skip `noop`. Conflicts or changed inputs block apply. Preserve the plan and later edits. Reconcile and replan for the same target. Unattended runs report blockers without prompting or forcing changes.
+- After interruption run `check`. Wait for a live writer. Otherwise verify roots and later edits, then show `rollback --journal` with each eligible path newest first. Retain journals and recovery bytes. Stop on conflict. Recheck and replan after recovery.
+- Run `check`, `diagnose` and applicable local gates. Verify resource reads, unique native registrations, rule maps, budgets and preserved settings. Offer a common `header_line` only after review. Report unverified access, remaining drift and conflicts.
 
-- Project identity, stack, command choices and deployment/branch semantics.
-- Custom AGENTS/CLAUDE content, rules and path mappings.
-- Unknown/local skill directories, bundled resources, commands and hooks.
-- User permissions, environment values, deny rules and hook customizations.
-- Shared user lifecycle installations and native plugin ownership.
-
-Update full resource directories, managed instruction blocks and individually
-owned settings entries. Do not regenerate whole user settings files, bulk-delete
-legacy commands, infer ownership from headings or three-way merge plugin caches.
-Record recoverable nonsecret baseline bytes and the new source identity only
-through successful transaction completion. Keep an interrupted transaction's
-journal and recovery path for resume/rollback.
-
-## Verify and report
-
-Run engine diagnostics plus applicable local gates. Confirm selected resources,
-unique registration routes/scopes, rule maps, instruction budgets and preserved
-custom content. Report conflicts/damage explicitly; missing evidence is not success.
-
-Commit only reviewed local changes and manifest/baselines atomically where
-appropriate. Summarize source version/commit, changed/added/retained components,
-instruction/settings changes, recovered damage, unresolved conflicts and verified
-native invocations. Save a durable update handoff. Keep branches local and do not
-push, create PRs, schedule hosted jobs or create Vercel Previews.
+Save a local handoff with versions, changes, plan, journal, evidence and next action. Include only reviewed changes and successful engine state in any authorized local commit.

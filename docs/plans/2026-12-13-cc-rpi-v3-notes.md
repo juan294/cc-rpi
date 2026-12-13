@@ -78,6 +78,20 @@ The 3,063 SQL bytes match the base. The requested `postgres:17` image was absent
 
 The first read-only scratch checkout omitted the three new generated launchd resources because its fixture uses `git ls-files`. Including the rendered files restored all 80 focused tests. The original and corrected results remain in `.rpi/local/phase6-focused.log` and `.rpi/local/phase6-focused-restored.log`.
 
+## Phase 7. Migration and the local candidate
+
+Phase 6 at `0404b7e` passed ten checks and 857 tests with no skips. This phase prepares local version 3.0.0 on the holding branch. Keep the primary checkout at its approved revision. Two unattended consumers can apply and commit from that path. Promotion needs a separate decision.
+
+The installer assignment replaced three helper-only checks with real installation, collision and mapping cases. The lifecycle author exercised project and user routes, including repair and partial detach. The integration owner covered the policy adapter, saved commands, historical ownership, examples, migration and package identity. The old settings tree matched all 12 adapter entries. Removing the adapter failed the new check before the syntax gate changed. See `tests/test_local_verification.py:233-250` and `tests/test_install_entry.py:45-90`.
+
+Independent review found a premature detach exit, a plan and apply example that could reuse an old file after an error, and a missing negative assertion on packaged aliases. All three corrections passed re-review. A fresh ready plan now offers a quoted command for its own path. The test executes it, checks the journal and rejects reuse of a path. See `tests/test_lifecycle_recovery.py:51-73`. The 147 focused checks passed. Dropping historical byte comparison in a disposable copy failed `tests/test_lifecycle_adopters.py:209`. Restoration passed. See `.rpi/local/phase7-mutation.log`.
+
+Simplification uses the existing command formatter and one shared lifecycle contract. The [migration guide](../migrations/v3.md) covers all 19 historical names. The manifest retains their paths. Against v2.2.1 the four expanded daily entries total 17,024 bytes instead of 20,925. All 33 exported entries together total 156,199 instead of 215,679, including inline overlay text. These counts exclude linked resources and native wrappers. They cannot establish token savings or quality gains.
+
+An independent agent with just the two synthetic files located the label decision at `app.py:30` and predicted the observed failure at `checks.py:22`. The shorter label then passed with the original URL selection checks intact. The reader also distinguished preserving 100 rows after interruption from replacing them with 31 after completion. See `.rpi/local/phase7-reader/result.md`. No human timing or long-term maintainability claim follows.
+
+Keep the local candidate, receipts and private handoff in this worktree for acceptance. Review `.rpi/local/phase7-summary.md` against the exact commit before relying on any result. Require separate evidence for both runtime charters, extracted packages, native sessions, the Linux and scheduler fixtures and database cleanup. No pilot, comparative claim, change of model, real installation or publication is part of this checkpoint.
+
 ## Deviations
 
 | Plan said | Found | Chose | Why |

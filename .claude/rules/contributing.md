@@ -120,10 +120,7 @@ skills, hooks, or onboarding docs, sweep all documentation layers:
 
 1. `methodology/`
 2. `templates/`
-3. Repo-local `.claude/` self-application -- most of it now **symlinks** into
-   `templates/` and follows automatically. Only the files listed as divergent
-   in `.claude/DIVERGENCE.md` need a second edit; `check-tree-drift.sh` fails
-   the build if you miss one or add an untracked pair.
+3. Check [self-application](../DIVERGENCE.md). Edit the canonical templates and render with `python3 templates/scripts/rpi-distribution.py render`. The project skill links in `.claude/skills` and `.agents/skills` use generated client directories. The listed infrastructure links still resolve directly to templates. Preserve local extensions. Run `check-generated` and `check-self` on the engine, then check the recorded links with `check-tree-drift.sh`.
 4. `CLAUDE.md` and `AGENTS.md`
 5. `README.md` and `GUIDE.md`
 6. `CHANGELOG.md`

@@ -192,6 +192,27 @@ class LifecycleAdopterTests(unittest.TestCase):
         self.assertTrue(any(p.is_file() and p.read_bytes() == old
                             for p in (self.project / ".rpi").rglob("*")), "retired alias recovery bytes must survive")
 
+    def test_removed_command_requires_historical_bytes_even_after_source_deletion(self):
+        old = "# Historical release\n\nReview the archived candidate.\n"
+        source = self.write(self.source, "templates/commands/release.md", old)
+        historical = self.commit_source("Original command")
+        source.unlink()
+        tip = self.commit_source("Remove old notice")
+        target = self.write(self.project, ".claude/commands/release.md", old)
+        before = self.snapshot(include_local=True)
+        for args in ((), ("--legacy-base", tip)):
+            plan, _ = self.plan("install", *args)
+            self.assertTrue(any(row["destination"] == ".claude/commands/release.md" for row in plan["retained"]))
+            self.assertEqual(self.snapshot(include_local=True), before)
+        target.write_text(old + "Owner addition\n")
+        plan, _ = self.plan("install", "--legacy-base", historical)
+        self.assertTrue(any(row["destination"] == ".claude/commands/release.md" for row in plan["retained"]))
+        target.write_text(old)
+        self.apply_ready("install", "--legacy-base", historical)
+        self.assertFalse(target.exists())
+        self.assertTrue(any(p.is_file() and p.read_text(errors="replace") == old
+                            for p in (self.project / ".rpi").rglob("*")), "historical command must remain recoverable")
+
     def prepare_v1_domain_and_rule(self):
         manifest_path = self.source / "templates/distribution.json"
         manifest = json.loads(manifest_path.read_text())

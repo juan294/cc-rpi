@@ -1,7 +1,7 @@
 ## Conditional rule access
 
 Before acting on a matching task/path, read the installed rule body below.
-The installation manifest records the selected components and exact mappings.
+The installation manifest records selected components and destinations. Use this table for tasks and installed rule frontmatter for paths.
 This root map applies even when a session starts at the repository root and
 later edits a nested directory; it is an instruction contract, not a native
 Codex glob loader. Sessions started inside a subproject also read their actual

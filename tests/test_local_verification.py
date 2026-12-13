@@ -230,11 +230,11 @@ class CoverageProducerTests(unittest.TestCase):
 
 class RequiredInputTests(unittest.TestCase):
     def test_staged_deletion_cannot_remove_required_syntax_input(self):
-        for required in ("templates/settings.json.template", ".github/ISSUE_TEMPLATE/config.yml"):
+        for required in ("templates/adapters/claude-policy.json", ".github/ISSUE_TEMPLATE/config.yml"):
             with self.subTest(required=required), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 subprocess.run(["git", "init", "-q", str(root)], check=True)
-                files = {"templates/settings.json.template": "{}", ".github/ISSUE_TEMPLATE/config.yml": "{}",
+                files = {"templates/adapters/claude-policy.json": "{}", ".github/ISSUE_TEMPLATE/config.yml": "{}",
                          "other.json": "{}", "other.yml": "{}", "other.py": "pass"}
                 for name, source in files.items():
                     path = root / name

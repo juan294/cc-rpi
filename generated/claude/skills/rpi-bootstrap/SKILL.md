@@ -1,77 +1,30 @@
 ---
 name: "rpi-bootstrap"
-description: "Set up a new project with shared RPI instructions, native workflows and relevant domain rules through an ownership-aware local installation plan."
+description: "Set up an empty project from observed needs. Use rpi-adopt for existing code or owner configuration."
 argument-hint: "[request]"
 disable-model-invocation: true
 ---
 The request is supplied as literal arguments: $ARGUMENTS
 
 
-# Bootstrap a New Project
+# Set up a new project
 
-Set up the project requested by the user with shared RPI intelligence and native
-workflow entry points. Reuse information already supplied; ask only for material
-missing decisions such as project identity, stack, target path and intended users.
+Read the [lifecycle contract](references/lifecycle-contract.md) completely. Verify the absolute project root and local source from the request and native metadata. Direct lifecycle skills live at user scope and use the user source receipt. For plugins use the Claude package root or Codex `runtime/`. Work on the project only. Leave user installations and plugin caches alone.
 
-Read [the lifecycle contract](references/lifecycle-contract.md) completely.
-Resolve the installed package/source and target project from actual metadata and
-the request; do not assume the current directory is the intended target. Use the
-ownership-aware engine's explicit source/target plan/apply interface. Skill
-invocation or tool visibility does not grant extra authority.
+For a version or status question, use read-only `check` and `diagnose`, report the comparison and stop before planning. Inspect existing files first. Route existing code, owner configuration or a previous detach to `rpi-adopt` only with adoption authority.
 
-## Discover and adapt
+## Select the smallest setup
 
-1. Establish project name, description, type (web, library, CLI, monorepo, Python,
-   static or other), stack, package manager, tests, git topology and deployment
-   constraints. If files already exist, inventory them and use `rpi-adopt` when
-   existing ownership/configuration needs reconciliation.
-2. Establish whether the product exposes tools to agents, including WebMCP or
-   server MCP, independent of project type. Preserve an explicit decision that
-   the surface is absent or planned.
-3. Inspect the resolved source manifest, shared instruction template and relevant
-   rules. Shared project facts belong in AGENTS.md; CLAUDE.md imports AGENTS.md
-   and adds only Claude-specific guidance. Never introduce a reverse import.
-4. Choose supported harnesses and one distribution route per harness. Direct
-   installs place the four lifecycle workflows at user scope and the remaining
-   workflows at project scope; project installation does not own the shared
-   user installation. Plugins own immutable package skills. Do not duplicate
-   registrations across user/project or plugin/direct routes.
-5. Select the eight generally relevant domains: shell-tools, git-workflow,
-   multi-agent, deployment-safety, ci-workflow, github-cli, error-patterns and
-   systematic-debugging. Include python-rules, macos-rules, supabase and webmcp
-   only when their project/environment conditions apply. Record selection.
-6. Preserve universal RPI and remote-budget constraints in managed shared
-   instructions. Map conditional deployment, database, testing and WebMCP rules
-   to actual paths/tasks. Claude uses native path rules; Codex receives the short
-   root map plus installed full rule resources. Do not invent directory globs.
+1. Confirm purpose, users, stack, package manager, checks, Git topology, deployment constraints and any local services. Record agent-facing tools (MCP or WebMCP) as present, planned or absent. Ask only for a material missing decision.
+2. Read the source manifest, instruction template and relevant rules. Select only requested clients, one route per client. Direct projects own project skills and resources. Claude plugins expose the whole package. Use direct for selective Claude installs. Check enabled Codex modules.
+3. Start with the eight default domains. Add `python-rules`, `macos-rules`, `supabase` or `webmcp` only for observed needs. Repeated `--domain` flags specify the entire set. Map actual tasks and paths to Claude rules and the Codex root map with full resources. Keep universal RPI and remote budgets in shared instructions.
+4. Use `plan --action install --scope project`. For different routes or domains, finish one client before planning the next. Inspect file, block and key changes, budgets, conflicts, hashes and recovery paths. Use `--allow-capabilities` only for individually authorized native changes. Keep model defaults, teams and schedules unchanged.
 
-## Install and verify
+## Apply and verify
 
-1. Generate the engine's local `install` plan for the chosen source, target,
-   harnesses, route and domain selection. Inspect changes, ownership conflicts,
-   instruction-byte budgets, settings keys and recovery locations before apply.
-2. Apply the reviewed safe plan within the setup authorization already provided.
-   Preserve user files/settings and unknown ownership. Resolve conflicts before
-   dependent changes; never overwrite custom content to complete setup.
-3. Create curated `docs/research/`, `docs/plans/`, `docs/decisions/` and handoff
-   locations as appropriate. Version research, plans and decisions. Raw machine
-   inventories and transient evidence stay local; public repositories ignore
-   operational reports/logs, while private/internal tracking follows Rule #70.
-4. Adapt [the release playbook](references/e2e-pro-playbook.md) to the Project Adaptation Profile. Verify the project procedure and record stricter local gates. Require Wave A every time. Select Wave B for unattended or destructive behavior or another documented profile risk. The stock profile exempts documentation-, template- and prose-only releases. When selected, run one `rpi-explore-release` round on an existing authorized immutable candidate. Select Waves C-H by risk and explain exclusions. Never create a Vercel Preview.
+- Use the contract's `apply --plan` command only for the exact authorized `ready` plan. Preserve conflicts and newer edits. After interruption use `check` and the contract's journal recovery before replanning.
+- Record project facts outside managed blocks in AGENTS.md. For Claude, CLAUDE.md imports it and adds only Claude guidance. Prepare README, checks, service ownership and applicable hooks. Version curated research, plans, decisions and handoffs under project conventions. Keep raw evidence local and follow Rule #70 for reports.
+- Adapt the [release playbook](references/e2e-pro-playbook.md). Require Wave A. Select Wave B for unattended or destructive behavior or other documented risk. The stock profile exempts documentation-, template- and prose-only releases. When selected, run one `rpi-explore-release` round per authorized immutable candidate. Select Waves C-H by risk and explain exclusions. Keep stricter gates. Never create Vercel Previews.
+- Run `check`, `diagnose` and applicable local gates. Verify imports, settings, extensions and unique registration. In each selected client invoke the installed status skill once. Use Claude `/rpi-status` (direct) or `/cc-rpi:rpi-status` (plugin). Use Codex `$rpi-status` (direct) or its `cc-rpi:rpi-status` plugin selector. Request “Report installation health. Read the installed rpi-research references/research-contract.md and the project .rpi/rules/testing.md. Give their resolved paths and one requirement from each. Make no changes.” Check actual reads. Report missing access or unavailable native proof.
 
-5. Prepare the README and applicable local checks/hooks from actual project
-   facts. Remote repository settings, production, new hosted schedules and
-   publication remain separately authorized operations. Do not enable optional
-   agent teams or schedules merely because the blueprint supports them.
-6. Run engine diagnostics and actual applicable local verification. Verify native
-   registrations and bundled resources, unique scope/route registration, preserved
-   local extensions, settings and the shared instruction import direction.
-
-## Completion
-
-Save a durable setup handoff with project facts, chosen route/harnesses, component
-selection, skipped features, git/deployment constraints, verification and remaining
-conflicts. Update available project/session memory without storing secrets. Keep
-working branches local. Report the concrete setup and next step: an empty project
-can begin with `rpi-plan`; existing code may need `rpi-research`. Stop after setup
-unless another workflow was explicitly authorized.
+Save the setup handoff with selected and skipped components, constraints, evidence, conflicts, journal and next step. Keep work local. Stop before planning features or publishing.

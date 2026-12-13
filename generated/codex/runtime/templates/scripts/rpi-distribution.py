@@ -25,7 +25,6 @@ if __name__ == "__main__" and sys.version_info < (3, 11):
     sys.exit(1)
 
 import argparse
-import fnmatch
 import hashlib
 import importlib.util
 import json
@@ -297,30 +296,6 @@ def load_adapter(root, harness):
     if harness == "claude" and adapter.get("explicit_field") != "disable-model-invocation":
         raise ValueError("Claude adapter requires explicit invocation control")
     return adapter
-
-
-def classify_alias(name):
-    return "retired" if name in ("plan", "status") else "legacy-only"
-
-
-def validate_registrations(registrations):
-    seen = set()
-    for registration in registrations:
-        identity = (registration["id"], registration["harness"])
-        if identity in seen:
-            raise ValueError("duplicate plugin/direct or user/project registration: " + str(identity))
-        if registration.get("route") not in ("plugin", "direct") or registration.get("scope") not in ("user", "project"):
-            raise ValueError("invalid registration route/scope")
-        seen.add(identity)
-
-
-def applicable_rules(manifest, path, task=""):
-    return [component["id"] for component in manifest["components"]
-            if component["kind"] == "rule" and
-            (component["mapping"]["mode"] == "universal" or
-             any(fnmatch.fnmatch(path, pattern) or fnmatch.fnmatch(path, pattern.removeprefix("**/"))
-                 for pattern in component["mapping"]["paths"]) or
-             any(trigger.lower() in task.lower() for trigger in component["mapping"]["tasks"]))]
 
 
 def selected_components(manifest, domains=None):

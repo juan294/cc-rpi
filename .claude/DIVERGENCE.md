@@ -51,13 +51,9 @@ of trust or observed enforcement; actual client acceptance is tracked separately
 
 ## Compatibility and local ownership
 
-Known legacy commands now contain explicit-only rename notices. Managed `plan`
-and `status` registrations are discontinued because native commands own those
-names. Recovery copies are local under `.rpi/local/legacy-command-recovery/`, and
-immutable source history remains in commit `e9dad45`. Custom commands are not
-removed or inferred to be managed by filename.
+The [3.0 migration guide](../docs/migrations/v3.md) maps all former names. Only native collision documentation for `plan` and `status` and the explicit `update` notice remain in `templates/commands/`. Exact historical ownership and recovery bytes are required to remove managed registrations. A filename alone cannot establish ownership.
 
-`.claude/skills/drawio/` is a project-owned local extension. It has no exported
+Draw.io stays local in `.claude/skills/drawio/` and `.agents/skills/drawio/`. It has no exported
 `templates/skills/` counterpart and is not one of the 12 domain skills. Preserve
 its editable sources and specialized desktop exporter instructions during
 self-application, update and detach. Local contributing/git recipes and project

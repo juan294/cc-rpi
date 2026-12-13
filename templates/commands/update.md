@@ -11,7 +11,4 @@ This legacy command is a rename notice only. Its workflow is now `rpi-update`.
 - Codex direct installation: invoke `$rpi-update` or select the skill.
 - Codex plugin installation: use the actual selector recorded by package diagnostics.
 
-Report this rename and stop. Do not auto-forward, bypass invocation controls or
-execute an old workflow body. New installations do not add this legacy alias.
-Existing managed aliases may retain this explicit-only notice during the 2.x
-compatibility period; custom aliases remain user-owned.
+Report this rename and stop. This notice performs no update. Do not forward the request, bypass invocation controls or execute an old workflow. New installations add no legacy aliases. Preserve custom commands.

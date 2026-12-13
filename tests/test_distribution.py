@@ -1,14 +1,91 @@
 """Independent behavioral contracts for the portable/native renderer."""
+from fnmatch import fnmatchcase
 import importlib.util
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
+import yaml
+
+import test_lifecycle_adopters as adopters
+
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("distribution", ROOT / "templates/scripts/rpi-distribution.py")
 distribution = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(distribution)
+
+
+def rendered_mapping(tree, name):
+    package = json.loads(tree["codex/runtime/templates/distribution.json"])
+    return next(c["mapping"] for c in package["components"] if c["id"] == "rule:" + name)
+
+
+def rule_paths(tree, harness, name):
+    header = tree[f"{harness}/rules/{name}.md"].split(b"---\n", 2)[1]
+    return yaml.safe_load(header)["paths"]
+
+
+def matches_example(paths, path):
+    """Illustrate root and nested paths without claiming native client discovery."""
+    return any(fnmatchcase(path, pattern) or fnmatchcase(path, pattern.removeprefix("**/"))
+               for pattern in paths)
+
+
+class InstallationTests(unittest.TestCase):
+    setUp = adopters.LifecycleAdopterTests.setUp
+    write = adopters.LifecycleAdopterTests.write
+    invoke = adopters.LifecycleAdopterTests.invoke
+    plan = adopters.LifecycleAdopterTests.plan
+    apply_ready = adopters.LifecycleAdopterTests.apply_ready
+    snapshot = adopters.LifecycleAdopterTests.snapshot
+
+    capabilities = ("--allow-capabilities", "config:claude-policy", "--allow-capabilities", "config:codex-hooks",
+                    "--allow-capabilities", "resource:codex-permissions")
+
+    def make_source(self):
+        self.source = ROOT
+
+    def test_fresh_install_only_registers_prefixed_workflows_and_keeps_custom_commands(self):
+        self.assertFalse(any("/commands/" in name for name in distribution.render_tree(ROOT)))
+        self.apply_ready("install", *self.capabilities)
+        commands = self.project / ".claude/commands"
+        self.assertFalse(any(commands.glob("*.md")))
+        names = ("plan", "status", "implement")
+        for root in (".claude/skills", ".agents/skills"):
+            for name in names:
+                self.assertTrue((self.project / root / f"rpi-{name}/SKILL.md").is_file())
+                self.assertFalse((self.project / root / name).exists())
+
+        custom = {self.write(commands, name + ".md", "Project " + name): name for name in names}
+        update = self.apply_ready("update", *self.capabilities)
+        retained = {item["destination"] for item in update["retained"]}
+        for path, name in custom.items():
+            self.assertIn(path.relative_to(self.project).as_posix(), retained)
+            self.assertEqual(path.read_text(), "Project " + name)
+
+    def test_plugin_route_rejects_competing_direct_skills_without_writes(self):
+        destinations = {".agents/skills/rpi-plan", ".claude/skills/rpi-plan"}
+        for destination in destinations:
+            self.write(self.project, destination + "/SKILL.md", "Project " + destination)
+        self.write(self.project, ".agents/skills/owner/SKILL.md", "Unrelated")
+        before = self.snapshot(include_local=True)
+        plan, path = self.plan("install", "--route", "plugin", *self.capabilities)
+        self.assertEqual(plan["status"], "conflict")
+        self.assertEqual({item["destination"] for item in plan["conflicts"]}, destinations)
+        self.assertEqual(self.invoke("apply", "--plan", path).returncode, 2)
+        self.assertEqual(self.snapshot(include_local=True), before)
+
+        for destination in destinations:
+            saved = self.workspace / "owner" / destination
+            saved.parent.mkdir(parents=True)
+            (self.project / destination).rename(saved)
+        self.apply_ready("install", "--route", "plugin", *self.capabilities)
+        self.assertEqual((self.project / ".agents/skills/owner/SKILL.md").read_text(), "Unrelated")
+        for destination in destinations:
+            self.assertFalse((self.project / destination / "SKILL.md").exists())
+            saved = self.workspace / "owner" / destination / "SKILL.md"
+            self.assertEqual(saved.read_text(), "Project " + destination)
 
 
 class DistributionTests(unittest.TestCase):
@@ -154,23 +231,22 @@ class DistributionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.render()
 
-    def test_alias_collisions_use_notices_and_fresh_install_omits_aliases(self):
-        self.assertEqual(distribution.classify_alias("plan"), "retired")
-        self.assertEqual(distribution.classify_alias("status"), "retired")
-        self.assertEqual(distribution.classify_alias("implement"), "legacy-only")
-        self.assertFalse(any("/commands/" in name for name in self.render()))
+    def test_testing_rule_reaches_task_and_path_examples_in_rendered_package(self):
+        tree = distribution.render_tree(ROOT)
+        mapping = rendered_mapping(tree, "testing")
+        self.assertIn("test", mapping["tasks"])
+        for harness in ("claude", "codex"):
+            self.assertIn(b"tests, fixtures and validation | `.rpi/rules/testing.md`", tree[harness + "/AGENTS.md"])
+            paths = rule_paths(tree, harness, "testing")
+            self.assertEqual(paths, mapping["paths"])
+            self.assertTrue(matches_example(paths, "tests/test_a.py"))
+            self.assertTrue(matches_example(paths, "app/tests/test_a.py"))
+            self.assertFalse(matches_example(paths, "src/button.css"))
 
-    def test_duplicate_route_registration_rejected(self):
-        with self.assertRaises(ValueError):
-            distribution.validate_registrations([
-                {"id": "skill:rpi-example", "harness": "codex", "route": "plugin", "scope": "user"},
-                {"id": "skill:rpi-example", "harness": "codex", "route": "direct", "scope": "project"}])
-
-    def test_root_and_nested_rule_reachability(self):
-        manifest = distribution.load_manifest(self.root)
-        self.assertEqual(distribution.applicable_rules(manifest, "app/tests/test_a.py"), ["rule:testing"])
-        self.assertEqual(distribution.applicable_rules(manifest, "test_a.py", task="testing"), ["rule:testing"])
-        self.assertIn(b".rpi/rules/testing.md", self.render()["codex/AGENTS.md"])
+    def test_conditional_rule_without_a_root_link_blocks_rendering(self):
+        self.write("templates/instructions/rule-map.md", "Run tests.\n")
+        with self.assertRaisesRegex(ValueError, "rule:testing: missing root rule-map reachability"):
+            self.render()
 
     def test_the_inventory_receipt_is_0644_whatever_the_umask(self):
         import os

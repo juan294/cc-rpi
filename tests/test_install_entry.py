@@ -1,4 +1,5 @@
 """The compatibility entry point must not overwrite unknown user commands."""
+import json
 import os
 from pathlib import Path
 import shutil
@@ -40,6 +41,53 @@ class InstallationEntryTests(unittest.TestCase):
                                     env={**os.environ, 'PATH': runtime_path, 'CLAUDE_COMMANDS_DIR': str(user_commands)},
                                     capture_output=True, text=True)
             return result, sentinel.read_text(), sorted(p.name for p in user_commands.iterdir())
+
+    def test_real_wrapper_applies_only_the_saved_plan_and_preserves_owner_settings(self):
+        with tempfile.TemporaryDirectory(prefix="rpi wrapper ' & ") as tmp:
+            root = Path(tmp).resolve()
+            source = root / 'source'
+            packaged = Path(os.environ.get('RPI_PACKAGE_TEST_SOURCE', INSTALLER.parents[1] / 'generated/codex'))
+            shutil.copytree(packaged / 'runtime', source)
+            (source / 'scripts').mkdir(exist_ok=True)
+            wrapper = source / 'scripts/install.sh'
+            shutil.copyfile(INSTALLER, wrapper)
+            target = root / 'owner'
+            settings = target / '.claude/settings.json'
+            settings.parent.mkdir(parents=True)
+            settings.write_text('{"permissions":{"ask":["Read(Owner)"]},"model":"owner-choice"}')
+            env = {'PATH': str(Path(sys.executable).parent) + os.pathsep + os.environ['PATH'],
+                   'HOME': tmp, 'GIT_CONFIG_NOSYSTEM': '1', 'PYTHONDONTWRITEBYTECODE': '1'}
+
+            def invoke(*args):
+                result = subprocess.run(['bash', str(wrapper), *args], cwd=target, env=env,
+                                        capture_output=True, text=True, timeout=90)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+            def snapshot():
+                return {p.relative_to(target): (p.read_bytes(), p.stat().st_mtime_ns)
+                        for p in target.rglob('*') if p.is_file()}
+
+            before = snapshot()
+            plan = root / 'reviewed plan.json'
+            invoke('--target', target, '--harness', 'claude', '--allow-capabilities', 'config:claude-policy',
+                   '--output', plan)
+            self.assertEqual(json.loads(plan.read_bytes())['status'], 'ready')
+            self.assertEqual(snapshot(), before)
+            invoke('--apply', plan)
+            installed = json.loads(settings.read_bytes())
+            self.assertEqual(installed['model'], 'owner-choice')
+            self.assertIn('Read(Owner)', installed['permissions']['ask'])
+            policy = json.loads((source / 'templates/adapters/claude-policy.json').read_bytes())
+            self.assertEqual(len(policy['entries']), 12)
+            for record in policy['entries']:
+                parent, key = record['pointer']
+                self.assertEqual(installed[parent][key].count(record['value']), 1, record['id'])
+            resource = 'rpi-release/references/release-monitor.md'
+            self.assertEqual((target / '.claude/skills' / resource).read_bytes(),
+                             (packaged / 'skills' / resource).read_bytes())
+            before = snapshot()
+            invoke('--check', '--target', target, '--harness', 'claude')
+            self.assertEqual(snapshot(), before)
 
     def test_unsupported_python_blocks_before_engine_execution(self):
         for arguments in (('--check',), ('--apply', '/tmp/plan.json'),

@@ -36,9 +36,9 @@ def require_inputs(root, files, required):
 def syntax(root):
     import yaml
     files = inventory(root)
-    require_inputs(root, files, ("templates/settings.json.template", ".github/ISSUE_TEMPLATE/config.yml"))
+    require_inputs(root, files, ("templates/adapters/claude-policy.json", ".github/ISSUE_TEMPLATE/config.yml"))
     groups = {
-        "JSON": [p for p in files if p.suffix == ".json" or str(p) == "templates/settings.json.template"],
+        "JSON": [p for p in files if p.suffix == ".json"],
         "YAML": [p for p in files if p.suffix in (".yml", ".yaml")],
         "Python": [p for p in files if p.suffix == ".py"],
     }

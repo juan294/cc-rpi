@@ -97,7 +97,7 @@ is the execution authority; this checklist does not authorize remote operations.
   `/cc-rpi:rpi-research`. Codex direct skills use `$rpi-research`; choose the
   `cc-rpi:rpi-research` selector for its plugin route.
 - [ ] Use `rpi-plan` and `rpi-status`; native `/plan` and `/status` are distinct.
-  Legacy aliases are explicit rename notices, not native forwarding.
+  Preserve custom aliases. The legacy update notice stops after reporting the new name. Never recreate colliding commands.
 - [ ] Inspect hook registration, current source hash, native trust and observed
   execution separately. Configured or copied hooks are not guaranteed to run.
   Supported native permission boundaries retain approval authority.

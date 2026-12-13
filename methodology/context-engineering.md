@@ -307,9 +307,9 @@ Hooks run automatically at specific points in Claude's workflow. Unlike advisory
 - **Notification** — alert when long tasks complete
 - **Agent Teams quality gate** — `TeammateIdle` and `TaskCompleted` hooks enforce standards on teammate output
 
-**Rule of thumb:** If the behavior must happen every time, use a hook. If it's guidance that allows judgment, use CLAUDE.md.
+Use project instructions for decisions that need judgment. Check registration, trust, permissions and observed behavior separately before relying on a hook.
 
-See `templates/settings.json.template` for a complete starting point.
+The [Claude policy adapter](../templates/adapters/claude-policy.json) defines the owned entries. Review the installation plan and approve only the selected capabilities. Preserve unrelated settings and verify the resulting hooks and permissions in the intended client.
 
 ### Environment Variables
 

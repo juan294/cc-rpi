@@ -2389,6 +2389,8 @@ def cli(engine, args):
             pending_fix += '; then create a new plan with ' + replan_command(request, sorted(request.get('allow_capabilities') or []),
                                                                              next_plan_output(state_root or fallback, request['action'], saved))
     summary = {key: value for key, value in result.items() if key not in ('observations', 'operations', 'request', 'roots')}
+    if args.command == 'plan' and result['status'] == 'ready' and not interrupted:
+        summary['apply_command'] = engine_command('apply', '--plan', saved)
     if 'conflicts' in summary:
         summary['conflicts'] = [{key: value for key, value in item.items() if key != 'diffs'} for item in summary['conflicts']]
     not_in_effect = [{key: item[key] for key in ('component_id', 'destination', 'record_id', 'value')}

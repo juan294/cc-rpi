@@ -7,21 +7,23 @@ import test_lifecycle_adopters as adopters
 
 
 class ResourceRuleTests(unittest.TestCase):
-    def test_task_without_dockerfile_and_nested_stack_paths_load_the_rule(self):
-        manifest = renderer.distribution.load_manifest(adopters.ROOT)
-        for path, task in (
-            ('README.md', 'local stack'),
-            ('README.md', 'database tests'),
-            ('README.md', 'Supabase start'),
-            ('README.md', 'resource cleanup'),
-            ('apps/web/supabase/config.toml', ''),
-            ('infra/compose.test.yaml', ''),
-        ):
-            with self.subTest(path=path, task=task):
-                self.assertIn('rule:resource-lifecycle',
-                              renderer.distribution.applicable_rules(manifest, path, task=task))
-        self.assertNotIn('rule:resource-lifecycle',
-                         renderer.distribution.applicable_rules(manifest, 'src/button.css', task='styling'))
+    def test_resource_tasks_without_a_dockerfile_and_stack_paths_in_rendered_package(self):
+        tree = renderer.distribution.render_tree(adopters.ROOT)
+        mapping = renderer.rendered_mapping(tree, 'resource-lifecycle')
+        for task in ('local stack', 'database', 'Supabase', 'resource cleanup', 'task service', 'Docker'):
+            self.assertIn(task, mapping['tasks'])
+        self.assertNotIn('styling', mapping['tasks'])
+        for harness in ('claude', 'codex'):
+            row = next(line for line in tree[harness + '/AGENTS.md'].decode().splitlines()
+                       if '| `.rpi/rules/resource-lifecycle.md` |' in line)
+            for task in ('local stacks', 'database tests', 'task services', 'resource cleanup', 'without a Dockerfile'):
+                self.assertIn(task, row)
+            paths = renderer.rule_paths(tree, harness, 'resource-lifecycle')
+            self.assertEqual(paths, mapping['paths'])
+            for path in ('Dockerfile', 'compose.yml', 'infra/compose.test.yaml', 'apps/web/supabase/config.toml'):
+                self.assertTrue(renderer.matches_example(paths, path), path)
+            for path in ('README.md', 'src/button.css'):
+                self.assertFalse(renderer.matches_example(paths, path), path)
 
 
 class ResourceUpdateTests(unittest.TestCase):

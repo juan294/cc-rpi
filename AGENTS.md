@@ -42,7 +42,7 @@ rule. Claude-only PostToolUse feedback is not prevention of an earlier edit.
 Load controlling instructions and the selected workflow completely. Use Claude
 `/rpi-plan` or plugin `/cc-rpi:rpi-plan`; use Codex `$rpi-plan` or its skill selector.
 Native `/plan` and `/status` do not dispatch to old RPI artifact commands.
-Existing legacy names carry migration notices; do not recreate colliding aliases.
+Consult `docs/migrations/v3.md` for old names. Preserve native commands and owner aliases.
 `/simplify` means Claude's native command or Codex's `codex-simplify` helper.
 Parallel independent assignments stay within the current authorized phase and
 available resource limits; one integration owner manages local commits.
@@ -69,7 +69,7 @@ The portable contract metrics aggregator accepts `{ts, session_id, hook, decisio
 ## Conditional rule access
 
 Before acting on a matching task/path, read the installed rule body below.
-The installation manifest records the selected components and exact mappings.
+The installation manifest records selected components and destinations. Use this table for tasks and installed rule frontmatter for paths.
 This root map applies even when a session starts at the repository root and
 later edits a nested directory; it is an instruction contract, not a native
 Codex glob loader. Sessions started inside a subproject also read their actual

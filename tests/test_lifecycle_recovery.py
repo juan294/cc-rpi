@@ -48,6 +48,30 @@ class RecoveryGuidanceTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         return json.loads(result.stdout)
 
+    def test_only_a_fresh_ready_plan_offers_its_own_apply_command(self):
+        path = self.plans / "review ' &.json"
+        args = ('plan', '--source', self.source, '--target', self.project, '--action', 'install')
+        result = self.invoke(*args, '--output', path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(summary['status'], 'ready')
+        self.assertIn('apply_command', summary)
+        argv = shlex.split(summary['apply_command'])
+        self.assertEqual(argv, [sys.executable, str(adopters.ENGINE), 'apply', '--plan', str(path.resolve())])
+        before = path.read_bytes()
+        duplicate = self.invoke(*args, '--output', path)
+        self.assertNotEqual(duplicate.returncode, 0)
+        self.assertNotIn('apply_command', duplicate.stdout)
+        self.assertEqual(path.read_bytes(), before)
+        applied = subprocess.run(argv, capture_output=True, text=True,
+                                 env={**os.environ, 'CLAUDE_CONFIG_DIR': str(self.workspace / 'claude-config-empty')})
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+        self.assertEqual(Path(json.loads(applied.stdout)['journal']).resolve(), self.journals('complete')[0])
+        repeated = self.invoke(*args, '--output', self.plans / 'again.json')
+        self.assertEqual(repeated.returncode, 0, repeated.stderr)
+        self.assertEqual(json.loads(repeated.stdout)['status'], 'noop')
+        self.assertNotIn('apply_command', json.loads(repeated.stdout))
+
     # A-1: a project that was detached on purpose is reported as detached.
 
     def detached_project(self):
@@ -561,7 +585,10 @@ class RecoveryGuidanceTests(unittest.TestCase):
         self.assertIn('running lifecycle operation', check['active_operation'])
         self.assertNotIn('rollback --journal', check['fix'])
         self.assertIn('wait', check['fix'])
-        planned, _ = self.plan('update')
+        preview = self.invoke('plan', '--source', self.source, '--target', self.project,
+                              '--action', 'update', '--output', self.plans / 'busy.json')
+        planned = self.conflict(preview)
+        self.assertNotIn('apply_command', planned)
         reasons = ' '.join(item['reason'] + item.get('fix', '') for item in planned['conflicts'])
         self.assertIn('locked by a running lifecycle operation', reasons)
         self.assertNotIn('rollback --journal', reasons)

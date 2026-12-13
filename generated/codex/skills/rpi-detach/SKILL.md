@@ -1,54 +1,21 @@
 ---
 name: "rpi-detach"
-description: "Remove proven-owned RPI installation components while preserving project instructions, custom settings, skills and user work products."
+description: "Remove unchanged managed components from a specified project. Explain every retention and preserve project knowledge and recovery."
 ---
 
-# Detach a Project from RPI
+# Detach a project
 
-Remove only proven-owned unchanged RPI components within the explicit detach
-request. Keep project intelligence, custom settings and user work products.
+Read the [lifecycle contract](references/lifecycle-contract.md) completely. Verify the requested project, clients and local source from the direct user-scope receipt or native package (Claude root, Codex `runtime/`). For a status or version question run read-only `check` and `diagnose`, report the comparison and stop before planning.
 
-Read [the lifecycle contract](references/lifecycle-contract.md) completely.
-Resolve the installed package/source and target project from actual metadata and
-the request; do not assume the current directory is the intended target. Use the
-ownership-aware engine's explicit source/target plan/apply interface. Skill
-invocation or tool visibility does not grant extra authority.
+## Inventory before removal
 
-## Inventory and review
+1. Run read-only `check` first. Wait for a live writer. Recover interrupted work through the contract and check again. Inspect `.rpi/manifest.json`, baselines, registrations and legacy evidence. An incomplete detach can leave owned entries even with an empty client list. Follow the reported detach repair. If `check` confirms `detached` or ownership is absent, preserve all files and stop. Never infer ownership from a name, heading or revision.
+2. Save `plan --action detach --scope project` for only the requested clients. Preview the actual diff, recovery location and every retained item with its path, block or key and reason. Check surviving clients before removing shared components.
+3. Remove only proven unchanged owned files, blocks and individual settings or hook entries. Keep owner settings files, permissions, environment, custom instructions, partial imports, skills, aliases, overlays and edits. Preserve AGENTS.md and CLAUDE.md content outside managed blocks and verify remaining imports.
+4. Keep research, plans, decisions, handoffs, reports and logs. Preserve user-scope lifecycle skills, native plugin installations and caches. Schedules need separate authority. Never delete whole trees. Let the engine remove only eligible empty directories.
 
-1. Read the project's manifest/baselines, legacy evidence and current registrations.
-   If no owned installation exists, report nothing to detach; preserve unknown
-   candidates. Native plugin removal and shared user lifecycle removal are separate
-   scopes; project detach cannot remove them.
-2. Generate the engine's explicit `detach` plan for the target. Classify owned
-   unchanged files, owned edited files, managed blocks/settings keys, unknown
-   content and user work products. Record exactly what is removed and retained.
-3. Present the concrete diff and recovery location. Use the detach authorization
-   already supplied for safe owned removal; seek input only for a genuinely new
-   destructive scope. A detach request does not authorize removal of research,
-   plans, decisions, handoffs, custom skills, schedules or unrelated settings.
+## Apply and confirm
 
-## Apply and preserve
+Recheck roots and hashes. Use `apply --plan` only for the exact authorized `ready` plan. Preserve conflicts and later edits. After interruption run `check` and follow the contract's journal recovery before replanning.
 
-1. Apply the reviewed engine plan transactionally after baseline/precondition
-   verification. Retain edited or unknown files and explain the disposition.
-2. Preserve AGENTS.md and CLAUDE.md; remove only their proven-owned unchanged
-   blocks while keeping user additions and valid instruction relationships.
-3. Remove only individually owned unchanged settings/hook registrations. Keep
-   remaining JSON keys, permissions, environment and the user's settings files.
-4. Preserve native plugin cache ownership and the independent user-scope lifecycle
-   installation. Do not bulk-delete `.claude`, `.agents`, command or skill trees.
-5. Keep curated docs and operational reports/logs. Remove only empty owned
-   directories when safe. Existing launchd/cron schedules require their own
-   explicit scope and concrete reviewed change; do not unload them implicitly.
-6. Preserve recovery receipts and required baseline bytes outside the removed
-   tree until verification and any recovery obligation finish.
-
-## Completion
-
-Verify remaining user files/settings and native registrations, removed managed
-components, instruction integrity and recovery availability. Commit only the
-reviewed local detach changes atomically where appropriate. Report removed and
-retained files/blocks/keys, conflicts, recovery location and commit identity.
-Do not claim complete detachment when conflicts remain. A repeated detach should
-make no further changes. Re-adoption uses `rpi-adopt`; do not start it automatically.
+Verify remaining content, settings, native registrations, surviving resources and the project's normal local check. Run `check` and confirm a second detach plan for the same selection needs no further removal. Expect `detached` only after the last client leaves. Report each removed or retained item, reason, conflicts, verification, plan, journal and any reviewed local commit. Never claim completion with unresolved conflicts. Ignore reinstall hints unless the owner explicitly requests `rpi-adopt`. Keep work local.

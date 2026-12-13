@@ -96,9 +96,7 @@ is not proof that a skill or hook is active.
 The corresponding names apply to the other `rpi-*` workflows. Claude retains
 native `/simplify`; Codex receives `codex-simplify` through its selected route.
 Native `/plan` and `/status` are different from `rpi-plan` and `rpi-status`.
-Managed colliding aliases are discontinued. Retained legacy aliases are
-explicit-only rename notices, not forwarding commands; custom aliases remain
-owner-owned.
+See the [3.0 migration guide](docs/migrations/v3.md) for all 19 former names. The old update notice stops without running the workflow. Preserve custom aliases and partial imports.
 
 ### Bootstrap or adopt a project
 
@@ -203,7 +201,7 @@ command because it failed.
 Opt in to the exact-candidate push gate with `require_verification_receipt` and
 enable its Git pre-push hook, `.rpi/scripts/rpi-prepush.py`, once per clone. See
 [native policy](docs/native-policy.md), [compatibility](docs/compatibility.md) and
-[migration](docs/migrations/v2.md).
+[3.0 migration](docs/migrations/v3.md).
 
 The pre-release sequence is `rpi-pre-launch`, `rpi-remediate`, `rpi-update-docs`, then `rpi-release`. Adapt the [release playbook](templates/e2e-pro-playbook-template.md) at setup. Verify the project procedure and record stricter local gates. Require Wave A every time. Select Wave B for unattended or destructive behavior or another documented profile risk. The stock profile exempts documentation-, template- and prose-only releases. When selected, run one `rpi-explore-release` round on an existing authorized immutable candidate. Select Waves C-H by risk and explain exclusions.
 
