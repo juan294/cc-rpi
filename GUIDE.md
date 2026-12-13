@@ -140,8 +140,8 @@ for exact source resolution and engine commands.
 | `rpi-describe-pr` | Prepare a reviewable PR description without implicitly publishing it. |
 | `rpi-pre-launch` | Covers 8 core audit domains plus applicable agent surfaces and produces a validated report with stable finding IDs. |
 | `rpi-remediate` | Resolve confirmed actionable findings and document evidence-backed rejections or architectural decisions. |
-| `rpi-triage` | Discover reports and failures with durable scan checkpoints, inspect applicable alerts, and complete authorized local fixes. |
-| `rpi-status` | Diagnose project state, source/installation drift, native discovery, trust and evidence limitations. |
+| `rpi-triage` | Refresh the summary on complete scans, retry failures, carry unresolved decisions and complete authorized local fixes. |
+| `rpi-status` | Resume from requested worktrees, owners and matching proof. Diagnose installation drift, native discovery and trust without starting work. |
 | `rpi-fix-ci` | Reproduce a failed CI selection locally, repair it and run the complete applicable gate. |
 | `rpi-update-docs` | Complete authorized documentation, diagram, version and inline documentation updates. |
 | `rpi-explore-release` | Run one round of exploratory charters on an existing authorized immutable candidate when the release profile selects Wave B; never tags. |

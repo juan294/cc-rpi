@@ -1,6 +1,7 @@
 """Read-only scheduler reporting uses a fake native seam and no owner writes."""
 import json
 import os
+import plistlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -62,6 +63,43 @@ class SchedulerStatusTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn('Usage:' if option == '--help' else 'daily-agent', result.stdout)
                 self.assertFalse(self.calls.exists())
+
+    def test_empty_discovery_keeps_loaded_legacy_job_visible_and_install_inert(self):
+        (self.script.parent / 'daily-agent.sh').unlink()
+        self.state.write_text(json.dumps({'exit': 0, 'stdout':
+            'PID\tStatus\tLabel\n-\t7\tcom.project.legacy\n-\t0\tcom.project2.other\n'}))
+        for args in (('--list',), ()):
+            result = self.invoke(*args)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('No agent scripts', result.stdout)
+            self.assertFalse(self.calls.exists())
+        result = self.invoke('--status')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('com.project.legacy', result.stdout)
+        self.assertIn('last exit: 7', result.stdout)
+        self.assertNotIn('com.project2.other', result.stdout)
+        self.assert_query_once()
+
+    def test_broken_discovery_cannot_hide_behind_empty_list_or_mutate(self):
+        scripts = self.script.parent
+        for trigger in ('grep', 'bad time', 'broken link'):
+            script = scripts / 'weekly.sh'
+            if trigger == 'grep':
+                fake = self.root / 'bin/grep'
+                fake.write_text('#!/bin/bash\nexit 2\n')
+                fake.chmod(0o755)
+            elif trigger == 'bad time':
+                script.write_text('# SCHEDULE: daily 25:80\n')
+            else:
+                script.symlink_to(scripts / 'missing')
+            for args in (('--list',), (), ('--status',)):
+                with self.subTest(trigger=trigger, args=args):
+                    result = self.invoke(*args)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn('UNKNOWN', result.stderr)
+                    self.assertNotIn('No agent scripts', result.stdout)
+                    self.assertFalse(self.calls.exists())
+            (fake if trigger == 'grep' else script).unlink()
 
     def test_failed_query_is_unknown_and_preserves_native_diagnostic(self):
         self.state.write_text(json.dumps({'exit': 77, 'stderr': 'scheduler connection unavailable\n'}))
@@ -136,12 +174,17 @@ class SchedulerStatusTests(unittest.TestCase):
         script = scripts / 'install-agents.sh'
         shutil.copyfile(ROOT / 'templates/scripts/agents/install-agents.sh', script)
         (scripts / 'daily-agent.sh').write_text('#!/bin/bash\n# SCHEDULE: daily 03:00\n')
+        (scripts / 'weekly.sh').write_text('#!/bin/bash\n# SCHEDULE: weekly Monday 08:09\n')
         environment = {**os.environ, 'HOME': str(home),
                        'PATH': str(binary) + os.pathsep + os.environ.get('PATH', '')}
         installed = subprocess.run(['bash', str(script)], env=environment,
                                    capture_output=True, text=True, timeout=30)
         self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        self.assertTrue(list((home / 'Library/LaunchAgents').glob('*.plist')))
+        plists = home / 'Library/LaunchAgents'
+        for name, interval in [('daily-agent', {'Hour': 3, 'Minute': 0}),
+                               ('weekly', {'Weekday': 1, 'Hour': 8, 'Minute': 9})]:
+            data = plistlib.loads((plists / f'com.project.{name}.plist').read_bytes())
+            self.assertEqual(data['StartCalendarInterval'], interval)
         printed = [line.strip() for line in installed.stdout.splitlines()
                    if 'install-agents.sh' in line and '--unload' in line]
         self.assertEqual(len(printed), 1, installed.stdout)

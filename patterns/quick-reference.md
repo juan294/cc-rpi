@@ -141,7 +141,7 @@ ledger in `.claude/rules/contributing.md`.
 ## Agent Reports
 
 70. Report commit policy depends on repo visibility -> skills/rpi-triage
-71. Use timestamp-based discovery for triage -> skills/rpi-triage
+71. Check triage timestamps, content and retries -> skills/rpi-triage
 84. Triage processes Dependabot PRs -> skills/rpi-triage
 
 ## Cost & Models

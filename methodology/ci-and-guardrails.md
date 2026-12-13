@@ -172,27 +172,15 @@ the emoji check's structure.
 Enforcement you can't measure is enforcement you trust blindly. Available hook adapters append
 best-effort JSONL rows `{ts, session_id, hook, decision, rule, file}`: the edit
 hook writes one per evaluated edit to `.claude/metrics/contract-events.jsonl`,
-and the policy hook writes one per block or gated publication to
+and the policy hook records blocks in
 `.rpi/local/contract-events.jsonl`. They never log command text or file contents (guard-bash sees commands
 that may carry tokens), and any logging error is swallowed so telemetry can never
 break policy evaluation. A missing telemetry stream means unobserved coverage,
 not zero violations; logs alone do not prove every native tool path is guarded.
 
-`templates/scripts/contract-metrics.py` aggregates that log into:
+Run the aggregator on demand from the project root. With the source checkout available there, use `python3 templates/scripts/contract-metrics.py` for edits and `python3 templates/scripts/contract-metrics.py --json .rpi/local/contract-events.jsonl` for the policy stream. With a copied helper, use its actual path. Keep outputs local and outside triage discovery.
 
-- **block rate** per hook and per rule (how much the layer is catching),
-- **self-correction rate** — a verify-edit block followed by a clean re-edit of the
-  same file in the same session, i.e. the corrective-hint loop actually closing,
-- a **week-over-week trend** (blocks per 100 events): a declining rate at stable
-  volume is the signal that agents are internalizing the rules, not just being
-  caught by them.
-
-The raw log is gitignored; a weekly deterministic agent
-(`contract-metrics-agent.sh`, no Claude CLI) snapshots the report to
-`docs/agents/contract-metrics-report.md` for review over time. Because the feature
-is new, the day it ships is a clean `t=0` — no pre-feature baseline to reconstruct.
-Read the self-correction rate as the cleanest signal: it is within-session, so it
-sidesteps confounds (model updates, changing project mix) that muddy the raw trend.
+JSON schema 2 removes `self_correction` and rates. Read `status` before `total` and `invalid_rows`. Missing means `unobserved` with null counts. An existing stream can be `empty`, `observed`, `partial` or `invalid`. Inspect `by_provenance` for UTC weeks and counts by hook and decision. The exact session markers `policy-test` and `fixture-session` identify fixture traffic. Other rows have unknown provenance. A block followed by an allow cannot prove a repair. The producers observe different events, so the counts cannot measure coverage or learning.
 
 ## Pre-Commit Hooks
 

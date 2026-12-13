@@ -211,7 +211,6 @@ probe consumes model resources and is not an implicit diagnostic prerequisite.
 | **Performance check** | Weekly | Bundle sizes, build times, regression detection |
 | **Documentation sync** | Weekly | Stale docs, undocumented public APIs, broken links |
 | **Cost report** | Weekly | AI spend per workflow and per outcome, selection provenance and cost trends (see [cost-monitoring.md](cost-monitoring.md)) |
-| **Contract metrics** | Weekly | Block rates and verify-edit self-correction rate from the contract-layer hook log; deterministic (no Claude CLI). See [ci-and-guardrails.md](ci-and-guardrails.md) |
 
 ## Concrete Agent Prompts
 
@@ -443,7 +442,7 @@ Agent reports are internal operational tools. Their commit policy is conditional
 3. **Commit policy depends on repo visibility:**
    - **Public repos:** `docs/agents/`, `logs/`, and `scripts/agents/` are gitignored. Reports stay local; only code fixes are committed.
    - **Private repos:** all three directories are tracked. Triage commits reports alongside code fixes as historical artifacts.
-4. **Triage discovers reports via timestamps** (Rule #71), not git status. A `.last-triage` marker file in `docs/agents/` tracks which reports have been processed — this is independent of whether reports are committed.
+4. **Triage uses content and checkpoint state** (Rule #71). A timestamp alone can miss a backdated report. Keep the durable state with the local project.
 
 The rationale:
 - Public repositories must never expose operational details (security audit findings, internal metrics, agent status).
@@ -477,21 +476,13 @@ For private repos, omit these entries — the directories are tracked normally.
 
 ## Morning Triage
 
-After scheduled agents finish their overnight runs, use `rpi-triage` to process all reports and the Dependabot PR queue:
+Invoke `/rpi-triage` in Claude Code or `$rpi-triage` in Codex for the selected project. Verify report discovery, agent failures, code scanning, dependency alerts, secret scanning and all pages of dependency pull requests. Carry unresolved decisions by ID. Process approved updates and verify the combined result. Follow the [checkpoint procedure](../templates/references/triage-state.md) for staging, local integration, presentation and recovery. A quiet run refreshes the report. A failed inventory preserves the last complete report. A recent report alone cannot prove checkpoint completion.
 
-1. Checks the `.last-triage` marker to discover reports modified since the last triage run
-2. If no marker exists (first run), processes ALL reports in `docs/agents/`
-3. Checks `logs/` for agent failures (a missing report might mean a crashed agent)
-4. Lists open Dependabot PRs and classifies each by update type and CI status (Rule #84)
-5. Reads all reports and shared-context.md
-6. Synthesizes findings and drafts an action plan
-7. Implements all fixes (fix everything — Rule #58)
-8. Commits code fixes (and reports too, on private repos — Rule #70)
-9. Updates shared-context.md with triage results
-10. Advances the checkpoint no later than the captured discovery-start boundary, preserving failed/unprocessed reports; discovery failure never advances it
-11. Processes Dependabot inputs locally (Rule #84): batches applicable updates, reproduces failures locally, and records unresolved compatibility decisions. No remote rebase, auto-merge or working-branch push; full local integration precedes one authorized integration push.
+### Existing schedules
 
-For multi-project orchestration, the `morning-triage.sh` script template (in `templates/scripts/`) runs `rpi-triage` across all configured projects sequentially, producing a cross-project summary.
+Inventory the actual installation. Use `bash scripts/agents/install-agents.sh --list` for discoverable scripts and `--status` for the loaded scheduler snapshot on macOS. Compare `launchctl list` and the matching files under `~/Library/LaunchAgents/` with their program arguments and working directories. Check `crontab -l` where used. No discovered scripts can coexist with loaded jobs. A failed query leaves coverage unknown.
+
+The blueprint no longer supplies `morning-triage.sh` or `contract-metrics-agent.sh`. Preserve owner copies and existing jobs. Inspect each launcher without running it. Identify its scope, owner, credentials boundary and report path. For a replacement, agree on the selected project and permission limits and invoke the canonical skill directly. Use [local metrics](ci-and-guardrails.md#measuring-whether-enforcement-works) only when needed. Review any existing removal procedure separately. The installer's `--unload` affects the whole project prefix. Never use it to inspect a single job.
 
 ## Prerequisites
 

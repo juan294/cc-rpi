@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Changed
 
+- Triage recognizes its own summary, preserves retries and refreshes a quiet report. Status reconciles requested worktrees. On-demand metrics report counts in JSON v2. The morning and weekly metrics launchers are no longer distributed. Existing owner jobs stay in place.
 - Daily workflows trace each promise to a real reader, test a plausible wrong result and preserve the decision for the next change. Single increments can stay in one plan. The walkthroughs end with a local review draft.
 - Project workflows share one inline overlay rule. Diagnostics check each client and report incomplete override records. [Review legacy overlays once](docs/migrations/v3.md) when moving to the new header. A change to the reviewed discovery explanation alone preserves a new header.
 

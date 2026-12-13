@@ -19,7 +19,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 INVARIANT = ('templates/scripts/check-tree-drift.sh', 'templates/scripts/verify-version.sh',
              'templates/scripts/verify-counts.sh')
-TEMP_FREE = INVARIANT + ('templates/scripts/cc-rpi-update-agent.sh', 'templates/scripts/morning-triage.sh',
+TEMP_FREE = INVARIANT + ('templates/scripts/cc-rpi-update-agent.sh',
                          'templates/scripts/verify-skills.sh', 'templates/scripts/agents/install-agents.sh', 'templates/hooks/guard-bash.sh',
                          'templates/hooks/verify-edit.sh')
 # A here-document (<<WORD, <<'WORD', <<-WORD), a here-string (<<<) or a process substitution (< <(cmd)); never the

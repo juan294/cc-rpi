@@ -70,9 +70,9 @@
     "sha256": "8e7073db4a3757dff6bfd045719132cab75fbfdc8247e665528e680b06237925"
   },
   "claude/AGENTS.md": {
-    "bytes": 7657,
+    "bytes": 7318,
     "mode": "644",
-    "sha256": "14900074607037adcf6f0c3de67ae3310dc63b702427553b7aaa5513b5afbdb5"
+    "sha256": "6eda7dbfb66757d26eda303d45fa147e7aa927c35d4a49466982360315de5e53"
   },
   "claude/configuration/claude-policy.json": {
     "bytes": 2649,
@@ -105,9 +105,9 @@
     "sha256": "5f2a945dd44c6dd17811358177d83dcba4aeecce9e146b2474e1006576a851c6"
   },
   "claude/rules/rpi-details.md": {
-    "bytes": 4738,
+    "bytes": 4399,
     "mode": "644",
-    "sha256": "6ab64736bee508b4402e20f34ec2ac565b4c8727242b6a2b822cf1fd4b1fad70"
+    "sha256": "93744c7a19ccc2e4e7c4e689040d5f14857346ad1205907b34aac79a8dcfa6eb"
   },
   "claude/rules/supabase.md": {
     "bytes": 2053,
@@ -375,9 +375,9 @@
     "sha256": "93c304a71fa7039ee3b246328f34c181b90c990c03ff594a924eae9ba8509bf6"
   },
   "claude/skills/rpi-status/SKILL.md": {
-    "bytes": 5769,
+    "bytes": 6513,
     "mode": "644",
-    "sha256": "8a4759ac1d1efad45457ddc735d8d25a3880e05e286c8976aec4645b8b15f705"
+    "sha256": "34abe4f36f4b5fa5510920cb2a63d7f14a0d5819e88a32e40611811ccd703d06"
   },
   "claude/skills/rpi-tool-design/SKILL.md": {
     "bytes": 3723,
@@ -395,9 +395,9 @@
     "sha256": "c802cc226b94e16df3b3978df190271f364fe38d00108574c3940ed288531def"
   },
   "claude/skills/rpi-triage/SKILL.md": {
-    "bytes": 22786,
+    "bytes": 11198,
     "mode": "644",
-    "sha256": "4796a145ec8518b7b9c4a565f3f3c1c6df403c15f82a9ac5dc4df21549d0d266"
+    "sha256": "8775bd199d8bf86c710904a17da55e8f2e460898bda7d370649869c883ee7776"
   },
   "claude/skills/rpi-triage/references/handoff.md": {
     "bytes": 2763,
@@ -405,14 +405,14 @@
     "sha256": "2ce71a2fa204c26f559d2b51dd3d9911bcc56a74485490a54b9e22bcde7f3846"
   },
   "claude/skills/rpi-triage/references/triage-state.md": {
-    "bytes": 2692,
+    "bytes": 4552,
     "mode": "644",
-    "sha256": "9dac64bae51f6e725d1ebe7432290a171f6300178bc903e8ad495f8799df6d01"
+    "sha256": "42ca0365cf94ce0cd9880c0253bada923347d184fe09974f95f74c329c1ec1f1"
   },
   "claude/skills/rpi-triage/scripts/rpi-triage-state.py": {
-    "bytes": 11199,
+    "bytes": 15608,
     "mode": "644",
-    "sha256": "cd66ae06436452190eac245399746bf80087faa0c3b1b9782bd267cfc006fcc7"
+    "sha256": "38f2c2e4354748b5f635a9c773e2af4ab35ba56a497d9a4099191c7e9d793c90"
   },
   "claude/skills/rpi-update-docs/SKILL.md": {
     "bytes": 10091,
@@ -570,9 +570,9 @@
     "sha256": "8e7073db4a3757dff6bfd045719132cab75fbfdc8247e665528e680b06237925"
   },
   "codex/AGENTS.md": {
-    "bytes": 7657,
+    "bytes": 7318,
     "mode": "644",
-    "sha256": "14900074607037adcf6f0c3de67ae3310dc63b702427553b7aaa5513b5afbdb5"
+    "sha256": "6eda7dbfb66757d26eda303d45fa147e7aa927c35d4a49466982360315de5e53"
   },
   "codex/configuration/codex-hooks.json": {
     "bytes": 751,
@@ -600,9 +600,9 @@
     "sha256": "5f2a945dd44c6dd17811358177d83dcba4aeecce9e146b2474e1006576a851c6"
   },
   "codex/rules/rpi-details.md": {
-    "bytes": 4738,
+    "bytes": 4399,
     "mode": "644",
-    "sha256": "6ab64736bee508b4402e20f34ec2ac565b4c8727242b6a2b822cf1fd4b1fad70"
+    "sha256": "93744c7a19ccc2e4e7c4e689040d5f14857346ad1205907b34aac79a8dcfa6eb"
   },
   "codex/rules/supabase.md": {
     "bytes": 2053,
@@ -720,9 +720,9 @@
     "sha256": "8074830f9651d98669da6b729054633b6abe8dea45535cb4f8af790d4cef2e7f"
   },
   "codex/runtime/templates/references/triage-state.md": {
-    "bytes": 2692,
+    "bytes": 4552,
     "mode": "644",
-    "sha256": "9dac64bae51f6e725d1ebe7432290a171f6300178bc903e8ad495f8799df6d01"
+    "sha256": "42ca0365cf94ce0cd9880c0253bada923347d184fe09974f95f74c329c1ec1f1"
   },
   "codex/runtime/templates/rules/deployment-safety.md": {
     "bytes": 1730,
@@ -740,9 +740,9 @@
     "sha256": "5f2a945dd44c6dd17811358177d83dcba4aeecce9e146b2474e1006576a851c6"
   },
   "codex/runtime/templates/rules/rpi-details.md": {
-    "bytes": 4738,
+    "bytes": 4399,
     "mode": "644",
-    "sha256": "6ab64736bee508b4402e20f34ec2ac565b4c8727242b6a2b822cf1fd4b1fad70"
+    "sha256": "93744c7a19ccc2e4e7c4e689040d5f14857346ad1205907b34aac79a8dcfa6eb"
   },
   "codex/runtime/templates/rules/supabase.md": {
     "bytes": 2053,
@@ -810,9 +810,9 @@
     "sha256": "b12d4f885fb3801e692c3264e03132af316bacab287e3026abe321ab146de0b0"
   },
   "codex/runtime/templates/scripts/rpi-triage-state.py": {
-    "bytes": 11199,
+    "bytes": 15608,
     "mode": "644",
-    "sha256": "cd66ae06436452190eac245399746bf80087faa0c3b1b9782bd267cfc006fcc7"
+    "sha256": "38f2c2e4354748b5f635a9c773e2af4ab35ba56a497d9a4099191c7e9d793c90"
   },
   "codex/runtime/templates/scripts/rpi-verify.py": {
     "bytes": 12621,
@@ -1075,9 +1075,9 @@
     "sha256": "93c304a71fa7039ee3b246328f34c181b90c990c03ff594a924eae9ba8509bf6"
   },
   "codex/runtime/templates/skills/rpi-status/SKILL.md": {
-    "bytes": 5000,
+    "bytes": 5744,
     "mode": "644",
-    "sha256": "27d63cb5a0e2c904b69f39f6b6091e18b69d71f5dfb72d0c5b54defcac7666f4"
+    "sha256": "a2653ef496727ebf57383d3ef96b67f4779165490c0eeec4b29a759de754d96b"
   },
   "codex/runtime/templates/skills/rpi-tool-design/SKILL.md": {
     "bytes": 2954,
@@ -1095,9 +1095,9 @@
     "sha256": "c802cc226b94e16df3b3978df190271f364fe38d00108574c3940ed288531def"
   },
   "codex/runtime/templates/skills/rpi-triage/SKILL.md": {
-    "bytes": 21986,
+    "bytes": 10398,
     "mode": "644",
-    "sha256": "f364cfb54b744902e547a3c4e48207ef0b428fdd52fb0a7932e8e9c9e352719f"
+    "sha256": "f633abcd276a5660228334cd630dae0d79171ff00570e4593450cd05ef679b61"
   },
   "codex/runtime/templates/skills/rpi-triage/references/handoff.md": {
     "bytes": 2763,
@@ -1105,14 +1105,14 @@
     "sha256": "2ce71a2fa204c26f559d2b51dd3d9911bcc56a74485490a54b9e22bcde7f3846"
   },
   "codex/runtime/templates/skills/rpi-triage/references/triage-state.md": {
-    "bytes": 2692,
+    "bytes": 4552,
     "mode": "644",
-    "sha256": "9dac64bae51f6e725d1ebe7432290a171f6300178bc903e8ad495f8799df6d01"
+    "sha256": "42ca0365cf94ce0cd9880c0253bada923347d184fe09974f95f74c329c1ec1f1"
   },
   "codex/runtime/templates/skills/rpi-triage/scripts/rpi-triage-state.py": {
-    "bytes": 11199,
+    "bytes": 15608,
     "mode": "644",
-    "sha256": "cd66ae06436452190eac245399746bf80087faa0c3b1b9782bd267cfc006fcc7"
+    "sha256": "38f2c2e4354748b5f635a9c773e2af4ab35ba56a497d9a4099191c7e9d793c90"
   },
   "codex/runtime/templates/skills/rpi-update-docs/SKILL.md": {
     "bytes": 9291,
@@ -1555,9 +1555,9 @@
     "sha256": "93c304a71fa7039ee3b246328f34c181b90c990c03ff594a924eae9ba8509bf6"
   },
   "codex/skills/rpi-status/SKILL.md": {
-    "bytes": 5684,
+    "bytes": 6428,
     "mode": "644",
-    "sha256": "876e45f9da921c662c844af8d9784a9de9d21e1e5696c8ea5b6341ee92feafd5"
+    "sha256": "f57b155ebb92a93bea712f45fe7cea80c2839ed5f3d50d8f6514312c21f34f42"
   },
   "codex/skills/rpi-status/agents/openai.yaml": {
     "bytes": 42,
@@ -1585,9 +1585,9 @@
     "sha256": "c802cc226b94e16df3b3978df190271f364fe38d00108574c3940ed288531def"
   },
   "codex/skills/rpi-triage/SKILL.md": {
-    "bytes": 22670,
+    "bytes": 11082,
     "mode": "644",
-    "sha256": "9fe80e954320772631338ba0a905de47c808f3a803ba9d34120b6726e9c11acf"
+    "sha256": "9de61449503fb664b0fea2a87a9c36cbd09f74f3d2fe572165abb0bce1ed217a"
   },
   "codex/skills/rpi-triage/agents/openai.yaml": {
     "bytes": 43,
@@ -1600,14 +1600,14 @@
     "sha256": "2ce71a2fa204c26f559d2b51dd3d9911bcc56a74485490a54b9e22bcde7f3846"
   },
   "codex/skills/rpi-triage/references/triage-state.md": {
-    "bytes": 2692,
+    "bytes": 4552,
     "mode": "644",
-    "sha256": "9dac64bae51f6e725d1ebe7432290a171f6300178bc903e8ad495f8799df6d01"
+    "sha256": "42ca0365cf94ce0cd9880c0253bada923347d184fe09974f95f74c329c1ec1f1"
   },
   "codex/skills/rpi-triage/scripts/rpi-triage-state.py": {
-    "bytes": 11199,
+    "bytes": 15608,
     "mode": "644",
-    "sha256": "cd66ae06436452190eac245399746bf80087faa0c3b1b9782bd267cfc006fcc7"
+    "sha256": "38f2c2e4354748b5f635a9c773e2af4ab35ba56a497d9a4099191c7e9d793c90"
   },
   "codex/skills/rpi-update-docs/SKILL.md": {
     "bytes": 9975,

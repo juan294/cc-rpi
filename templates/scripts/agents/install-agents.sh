@@ -40,33 +40,20 @@ LABEL_PREFIX="com.${PROJECT_NAME}"
 # Returns: type hour minute [weekday]
 parse_schedule() {
   local script="$1"
-  local schedule_line
-  schedule_line=$(grep -m1 '^# SCHEDULE:' "$script" 2>/dev/null || true)
-
-  if [ -z "$schedule_line" ]; then
-    return 1
-  fi
-
-  # Strip "# SCHEDULE: " prefix
-  local schedule="${schedule_line#\# SCHEDULE: }"
-
-  local type hour minute weekday
-  type=$(echo "$schedule" | awk '{print tolower($1)}')
-  local time_str
-
-  case "$type" in
-    daily)
-      time_str=$(echo "$schedule" | awk '{print $2}')
-      hour=$(echo "$time_str" | cut -d: -f1 | sed 's/^0//')
-      minute=$(echo "$time_str" | cut -d: -f2 | sed 's/^0//')
-      echo "daily $hour $minute"
-      ;;
-    weekly)
-      local day_name
-      day_name=$(echo "$schedule" | awk '{print tolower($2)}')
-      time_str=$(echo "$schedule" | awk '{print $3}')
-      hour=$(echo "$time_str" | cut -d: -f1 | sed 's/^0//')
-      minute=$(echo "$time_str" | cut -d: -f2 | sed 's/^0//')
+  local schedule_line status day_name time_str weekday
+  schedule_line=$(grep '^# SCHEDULE:' "$script") || {
+    status=$?
+    [ "$status" -eq 1 ] && return 1
+    return 2
+  }
+  local pattern='^# schedule: (daily|weekly ([a-z]+)) ([01]?[0-9]|2[0-3]):([0-5][0-9])$'
+  schedule_line=$(printf '%s' "$schedule_line" | tr '[:upper:]' '[:lower:]') || return 2
+  [[ $schedule_line =~ $pattern ]] || return 2
+  day_name=${BASH_REMATCH[2]}
+  time_str="$((10#${BASH_REMATCH[3]})) $((10#${BASH_REMATCH[4]}))"
+  case "${BASH_REMATCH[1]}" in
+    daily) echo "daily $time_str" ;;
+    *)
       case "$day_name" in
         sunday|sun)    weekday=0 ;;
         monday|mon)    weekday=1 ;;
@@ -75,13 +62,9 @@ parse_schedule() {
         thursday|thu)  weekday=4 ;;
         friday|fri)    weekday=5 ;;
         saturday|sat)  weekday=6 ;;
-        *) echo "Unknown day: $day_name" >&2; return 1 ;;
+        *) return 2 ;;
       esac
-      echo "weekly $hour $minute $weekday"
-      ;;
-    *)
-      echo "Unknown schedule type: $type" >&2
-      return 1
+      echo "weekly $time_str $weekday"
       ;;
   esac
 }
@@ -97,14 +80,15 @@ generate_plist() {
   local label="${LABEL_PREFIX}.${agent_name}"
   local quoted_script
   printf -v quoted_script '%q' "$script_path"
-  local schedule
-  schedule=$(parse_schedule "$script_path") || return 1
+  local schedule="$3"
 
   local type hour minute weekday
-  type=$(echo "$schedule" | awk '{print $1}')
-  hour=$(echo "$schedule" | awk '{print $2}')
-  minute=$(echo "$schedule" | awk '{print $3}')
-  weekday=$(echo "$schedule" | awk '{print $4}')
+  type=${schedule%% *}
+  schedule=${schedule#* }
+  hour=${schedule%% *}
+  schedule=${schedule#* }
+  minute=${schedule%% *}
+  weekday=${schedule#* }
 
   local calendar_interval
   if [ "$type" = "weekly" ] && [ -n "$weekday" ]; then
@@ -177,28 +161,43 @@ ${calendar_interval}
 
 # Discover all agent scripts with SCHEDULE comments
 discover_agents() {
-  for script in "${SCRIPT_DIR}"/*.sh; do
-    [ -f "$script" ] || continue
-    local basename
-    basename=$(basename "$script" .sh)
-    # Skip this installer script and the morning-triage orchestrator
-    [ "$basename" = "install-agents" ] && continue
-    # Check for SCHEDULE comment
-    if grep -q '^# SCHEDULE:' "$script" 2>/dev/null; then
-      echo "${basename}|${script}"
+  local script name parsed
+  if [ ! -r "$SCRIPT_DIR" ] || [ ! -x "$SCRIPT_DIR" ]; then
+    echo "UNKNOWN: cannot read $SCRIPT_DIR" >&2
+    return 1
+  fi
+  for script in "$SCRIPT_DIR"/*.sh; do
+    name=${script##*/}
+    [ "$name" != install-agents.sh ] || continue
+    if [[ -f $script && $name != *'|'* && $name != *$'\n'* ]]; then
+      if parsed=$(parse_schedule "$script"); then
+        printf '%s|%s\n' "${name%.sh}" "$parsed"
+        continue
+      elif [ "$?" -eq 1 ]; then
+        continue
+      fi
     fi
+    echo "UNKNOWN: cannot read script or invalid schedule in $script" >&2
+    return 1
   done
 }
 
-# discovered_agents -- one NAME|SCRIPT row per line, collected into DISCOVERED so the loops below walk a variable,
-# not a process substitution (a failing discovery would otherwise be an empty loop, unseen).
+# Collect all rows before making changes. Failure must stop the caller.
+read_agents() {
+  DISCOVERED=$(discover_agents) || return 1
+  if [ -z "$DISCOVERED" ]; then
+    echo "  No agent scripts with SCHEDULE comments found."
+  fi
+}
+
 next_agent() {
   case $DISCOVERED in
     *$'\n'*) AGENT_ROW=${DISCOVERED%%$'\n'*}; DISCOVERED=${DISCOVERED#*$'\n'} ;;
     *) AGENT_ROW=$DISCOVERED; DISCOVERED='' ;;
   esac
   agent_name=${AGENT_ROW%%|*}
-  script_path=${AGENT_ROW#*|}
+  schedule=${AGENT_ROW#*|}
+  script_path="$SCRIPT_DIR/$agent_name.sh"
 }
 
 
@@ -221,13 +220,14 @@ cmd_install() {
   echo "Project: ${PROJECT_DIR}"
   echo ""
 
+  read_agents
+  [ -n "$DISCOVERED" ] || return 0
   mkdir -p "${LAUNCH_AGENTS_DIR}"
   mkdir -p "${SYSTEM_LOGS_DIR}"
   mkdir -p "${PROJECT_DIR}/logs"
   mkdir -p "${PROJECT_DIR}/docs/agents"
 
   local count=0
-  DISCOVERED=$(discover_agents)
   while [ -n "$DISCOVERED" ]; do
     next_agent
     [ -n "$AGENT_ROW" ] || continue
@@ -240,19 +240,11 @@ cmd_install() {
     fi
 
     # Generate and install plist
-    generate_plist "${script_path}" "${agent_name}" > "${target}"
+    generate_plist "${script_path}" "${agent_name}" "$schedule" > "${target}"
     launchctl bootstrap "gui/$(id -u)" "${target}"
-    local schedule
-    schedule=$(parse_schedule "${script_path}")
     echo "  Installed ${agent_name} (${schedule})"
     count=$((count + 1))
   done
-
-  if [ "$count" -eq 0 ]; then
-    echo "  No agent scripts with SCHEDULE comments found."
-    echo "  Add '# SCHEDULE: daily HH:MM' to your scripts."
-    exit 0
-  fi
 
   echo ""
   echo "${count} agent(s) installed. Verify with:"
@@ -327,39 +319,33 @@ unload_if_loaded() {
 cmd_status() {
   echo "${PROJECT_NAME} scheduled agents:"
   echo ""
+  read_agents
   scheduler_inventory
-  local found=false
-  DISCOVERED=$(discover_agents)
-  while [ -n "$DISCOVERED" ]; do
-    next_agent
-    [ -n "$AGENT_ROW" ] || continue
-    local label="${LABEL_PREFIX}.${agent_name}"
-    local schedule
-    schedule=$(parse_schedule "${script_path}")
-    local status="NOT LOADED"
-    local exit_code
-    exit_code=$(printf '%s\n' "$SCHEDULER_INVENTORY" | awk -v label="$label" 'NR > 1 && $3 == label { print $2 }')
-    if [ -n "$exit_code" ]; then
-      status="LOADED (last exit: ${exit_code})"
-    fi
-    printf "  %-25s %-20s %s\n" "${agent_name}" "${schedule}" "${status}"
-    found=true
-  done
-
-  if [ "$found" = false ]; then
-    echo "  No agent scripts with SCHEDULE comments found."
-  fi
+  printf '%s\n' "$SCHEDULER_INVENTORY" | SCRIPTS="$DISCOVERED" PREFIX="$LABEL_PREFIX." awk '
+    NR > 1 { exits[$3]=$2 }
+    END {
+      prefix=ENVIRON["PREFIX"]
+      n=split(ENVIRON["SCRIPTS"], rows, "\n")
+      for (i=1; i<=n; i++) {
+        if (!rows[i]) continue
+        split(rows[i], fields, "[|]")
+        label=prefix fields[1]
+        status=(label in exits) ? "LOADED (last exit: " exits[label] ")" : "NOT LOADED"
+        printf "  %-25s %-20s %s\n", fields[1], fields[2], status
+        delete exits[label]
+      }
+      for (label in exits) if (index(label, prefix)==1)
+        printf "  %s LOADED (last exit: %s), no matching scheduled script\n", label, exits[label]
+    }'
 }
 
 cmd_list() {
   echo "Discoverable agents in ${SCRIPT_DIR}:"
   echo ""
-  DISCOVERED=$(discover_agents)
+  read_agents
   while [ -n "$DISCOVERED" ]; do
     next_agent
     [ -n "$AGENT_ROW" ] || continue
-    local schedule
-    schedule=$(parse_schedule "${script_path}")
     printf "  %-25s %s\n" "${agent_name}" "${schedule}"
   done
 }

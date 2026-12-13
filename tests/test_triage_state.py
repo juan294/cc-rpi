@@ -1,8 +1,11 @@
 """A completed triage must never hide late arrivals or failed earlier reports."""
+import hashlib
 import importlib.util
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -20,6 +23,10 @@ class TriageStateTests(unittest.TestCase):
         self.root = Path(self.temporary.name).resolve()
         self.reports = self.root / 'docs/agents'
         self.reports.mkdir(parents=True)
+        self.local = self.root / '.rpi/local'
+        self.summary = self.reports / 'triage-report.md'
+        self.marker = self.reports / '.last-triage'
+        self.state = self.local / 'triage-state.json'
         self.complete = {name: 'complete' for name in self.module.INVENTORIES}
 
     def report(self, name, text='report', stamp=10):
@@ -149,6 +156,297 @@ class TriageStateTests(unittest.TestCase):
         self.finish(scan)
         self.assertIn('*', (self.root / '.rpi/local/.gitignore').read_text().splitlines())
         self.assertNotIn('PRIVATE_REPORT_CONTENT', (self.root / '.rpi/local/triage-state.json').read_text())
+
+    def stage(self, text):
+        self.local.mkdir(parents=True, exist_ok=True)
+        (self.local / 'draft.md').write_text(text)
+        return hashlib.sha256(text.encode()).hexdigest()
+
+    def write(self, scan, text='new report', outcomes=None, inventories=None):
+        expected = self.stage(text)
+        result = self.module.write_report(self.root, scan,
+            outcomes if outcomes is not None else {name: 'processed' for name in scan['selected']},
+            self.complete if inventories is None else inventories, 'draft.md', expected)
+        self.assertEqual(result['output_sha256'], expected)
+        return result
+
+    def test_missing_worktree_stays_missing_even_with_a_prior_empty_scan(self):
+        checkout = self.root / 'worktree'
+        checkout.mkdir()
+        scan = self.module.scan(checkout)
+        self.assertEqual(scan['selected'], [])
+        checkout.rmdir()
+        with self.assertRaisesRegex(ValueError, 'worktree'):
+            self.module.checkpoint(checkout, scan, {}, self.complete, reported=True)
+        self.assertFalse(checkout.exists())
+        with self.assertRaisesRegex(ValueError, 'worktree'):
+            self.module.scan(checkout)
+        checkout.write_text('moved')
+        with self.assertRaisesRegex(ValueError, 'worktree'):
+            self.module.scan(checkout)
+
+    def test_three_scans_skip_only_the_exact_known_output(self):
+        self.report('quality-report.md')
+        for index, expected in enumerate((['quality-report.md'], [], [])):
+            scan = self.module.scan(self.root)
+            self.assertEqual(scan['selected'], expected)
+            result = self.write(scan, f'complete summary {index}')
+            self.assertTrue(self.finish(scan, output_sha256=result['output_sha256'])['checkpoint_advanced'])
+        self.assertEqual(set(json.loads(self.state.read_text())['records']), {'quality-report.md'})
+        explicit = self.module.scan(self.root, only=[self.summary.name])
+        self.assertEqual(explicit['selected'], [self.summary.name])
+        self.finish(explicit)
+        self.assertEqual(self.module.scan(self.root)['selected'], [])
+        (self.reports / 'nested').mkdir()
+        self.report('nested/triage-report.md', self.summary.read_text())
+        self.report('backdated-report.md', stamp=1)
+        self.report(self.summary.name, 'owner edit', stamp=1)
+        self.assertEqual(self.module.scan(self.root)['selected'],
+                         ['backdated-report.md', 'nested/triage-report.md', 'triage-report.md'])
+
+    def test_legacy_record_is_reviewed_once_and_input_identity_survives(self):
+        self.report(self.summary.name, 'review first')
+        self.finish(self.module.scan(self.root))
+        self.summary.unlink()
+        missing = self.module.scan(self.root)
+        self.assertEqual([issue['path'] for issue in missing['issues']], [self.summary.name])
+        with self.assertRaisesRegex(ValueError, 'complete'):
+            self.write(missing, 'lost the prior handoff')
+        self.assertFalse(self.finish(missing)['checkpoint_advanced'])
+        self.report(self.summary.name, 'review first')
+        scan = self.module.scan(self.root)
+        self.assertEqual(scan['selected'], [self.summary.name])
+        result = self.write(scan)
+        self.assertEqual((self.root / result['recovery']).read_text(), 'review first')
+        self.finish(scan, output_sha256=result['output_sha256'])
+        state = json.loads(self.state.read_text())
+        self.assertEqual(state['output_sha256'], result['output_sha256'])
+        self.assertEqual(state['records'][self.summary.name], {**scan['inventory'][self.summary.name], 'disposition': 'processed'})
+        self.assertEqual(self.module.scan(self.root)['selected'], [])
+
+    def test_summary_retry_blocks_replacement_until_success(self):
+        first = self.module.scan(self.root)
+        digest = self.write(first)['output_sha256']
+        self.finish(first, output_sha256=digest)
+        for outcomes in ({self.summary.name: 'failed'}, {}):
+            with self.subTest(outcomes=outcomes):
+                explicit = self.module.scan(self.root, only=[self.summary.name])
+                self.finish(explicit, outcomes)
+                retry = self.module.scan(self.root)
+                self.assertEqual(retry['selected'], [self.summary.name])
+                with self.assertRaisesRegex(ValueError, 'triage-report.md'):
+                    self.write(retry, 'bad', outcomes)
+                self.assertEqual(self.summary.read_text(), 'new report')
+                result = self.write(retry, 'new report')
+                self.finish(retry, output_sha256=result['output_sha256'])
+                self.assertEqual(self.module.scan(self.root)['selected'], [])
+
+    def test_complete_quiet_scan_replaces_identical_bytes_and_keeps_scan_start(self):
+        hour = 3600 * 10**9
+        clock = 1_797_178_253 * 10**9
+        old = clock - 48 * hour
+        text = ('> Generated on 2026-12-13 | 0 reports processed | 0 action items\n'
+                '## Overall Status: YELLOW\n## Agent Failures\nNone\n## Carried Items\n- Q1 awaiting owner\n')
+        first = self.module.scan(self.root, now_ns=old)
+        digest = self.write(first, text)['output_sha256']
+        self.finish(first, output_sha256=digest)
+        os.utime(self.summary, ns=(old, old))
+        before = self.summary.stat()
+        self.assertEqual((clock - before.st_mtime_ns) // hour, 48)
+        for scope, statuses in ((['quality-report.md'], self.complete), (None, {**self.complete, 'dependency_prs': 'failed'})):
+            with self.subTest(scope=scope):
+                scan = self.module.scan(self.root, only=scope, now_ns=clock)
+                with self.assertRaisesRegex(ValueError, 'complete'):
+                    self.write(scan, 'partial', inventories=statuses)
+                self.assertFalse(self.finish(scan, inventories=statuses)['checkpoint_advanced'])
+                self.assertEqual(self.marker.stat().st_mtime_ns, old)
+                self.assertEqual(self.summary.read_text(), text)
+                self.assertEqual(self.summary.stat().st_mtime_ns, old)
+        quiet = self.module.scan(self.root, now_ns=clock)
+        self.assertEqual(quiet['selected'], [])
+        replace = os.replace
+
+        def at_scan_time(source, destination):
+            if destination == self.summary:
+                os.utime(source, ns=(clock, clock))
+            replace(source, destination)
+
+        with patch.object(self.module.os, 'replace', at_scan_time):
+            self.write(quiet, text)
+        self.assertNotEqual(before.st_ino, self.summary.stat().st_ino)
+        self.assertEqual((clock - self.summary.stat().st_mtime_ns) // hour, 0)
+        self.assertTrue(self.finish(quiet, output_sha256=digest)['checkpoint_advanced'])
+        self.assertEqual(self.marker.stat().st_mtime_ns, clock)
+        self.assertEqual(self.module.scan(self.root)['selected'], [])
+
+    def test_failed_unrelated_item_survives_a_successful_summary_refresh(self):
+        failed = self.report('failed-report.md')
+        scan = self.module.scan(self.root)
+        outcomes = {failed.name: 'failed'}
+        result = self.write(scan, outcomes=outcomes)
+        saved = self.finish(scan, outcomes, output_sha256=result['output_sha256'])
+        self.assertTrue(saved['checkpoint_advanced'])
+        self.assertEqual(saved['retry'], [failed.name])
+        self.assertEqual(self.module.scan(self.root)['selected'], [failed.name])
+        failed.unlink()
+        with self.assertRaisesRegex(ValueError, 'complete'):
+            self.write(self.module.scan(self.root))
+        self.report(failed.name)
+        retry = self.module.scan(self.root)
+        self.assertEqual(retry['selected'], [failed.name])
+        self.finish(retry)
+        self.assertEqual(self.module.scan(self.root)['selected'], [])
+
+    def test_owner_edit_unexpected_creation_missing_and_competing_writers(self):
+        missing = self.module.scan(self.root)
+        self.report(self.summary.name, 'owner')
+        with self.assertRaisesRegex(ValueError, 'triage-report.md'):
+            self.write(missing)
+        seen = self.module.scan(self.root)
+        self.report(self.summary.name, 'changed', stamp=10)
+        with self.assertRaisesRegex(ValueError, 'triage-report.md'):
+            self.write(seen)
+        self.assertEqual(self.summary.read_text(), 'changed')
+        seen = self.module.scan(self.root)
+        self.summary.unlink()
+        with self.assertRaisesRegex(ValueError, 'triage-report.md'):
+            self.write(seen)
+        self.assertFalse(self.summary.exists())
+        seen = self.module.scan(self.root)
+        result = self.write(seen)
+        with self.assertRaisesRegex(ValueError, 'triage-report.md'):
+            self.write(seen, 'competing')
+        self.finish(seen, output_sha256=result['output_sha256'])
+        with self.assertRaisesRegex(ValueError, 'stale'):
+            self.write(seen)
+        self.assertEqual(self.summary.read_text(), 'new report')
+        self.summary.unlink()
+        lost = self.module.scan(self.root)
+        self.assertTrue(lost['issues'])
+        self.assertFalse(self.finish(lost)['checkpoint_advanced'])
+
+    def test_invalid_staged_bytes_and_redirected_summary_cannot_claim_output(self):
+        scan = self.module.scan(self.root)
+        digest = self.stage('actual bytes')
+        with self.assertRaisesRegex(ValueError, 'draft.md'):
+            self.module.write_report(self.root, scan, {}, self.complete, 'draft.md', '0'*64)
+        outside = self.root / 'outside.md'
+        outside.write_text('actual bytes')
+        self.summary.symlink_to(outside)
+        with self.assertRaises(ValueError):
+            self.write(scan)
+        with self.assertRaises(ValueError):
+            self.finish(scan, output_sha256=digest)
+        self.assertFalse(self.state.exists())
+        self.summary.unlink()
+        stage = self.local / 'draft.md'
+        stage.unlink()
+        stage.symlink_to(outside)
+        with self.assertRaises(ValueError):
+            self.module.write_report(self.root, scan, {}, self.complete, 'draft.md', digest)
+        self.assertEqual(outside.read_text(), 'actual bytes')
+        self.assertFalse(self.summary.exists())
+
+    def test_output_hash_checked_after_delivery_and_in_persisted_state(self):
+        scan = self.module.scan(self.root)
+        digest = self.write(scan)['output_sha256']
+        for invalid in (None, 42, 'abc', 'G'*64, '0'*64):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, 'output_sha256'):
+                self.finish(scan, output_sha256=invalid)
+        self.summary.write_text('owner edit after presentation')
+        with self.assertRaisesRegex(ValueError, 'output_sha256'):
+            self.finish(scan, output_sha256=digest)
+        self.assertFalse(self.state.exists())
+        self.assertFalse(self.marker.exists())
+        self.assertEqual(self.module.scan(self.root)['selected'], [self.summary.name])
+        self.finish(scan)
+        state = json.loads(self.state.read_text())
+        self.state.write_text(json.dumps({**state, 'output_sha256': 'x'*64}))
+        with self.assertRaisesRegex(ValueError, 'output_sha256'):
+            self.module.scan(self.root)
+
+    def test_partial_or_undelivered_scan_cannot_bless_owner_changes(self):
+        self.report(self.summary.name, 'unverified')
+        digest = hashlib.sha256(self.summary.read_bytes()).hexdigest()
+        for scope, reported in (([self.summary.name], True), (None, False)):
+            with self.subTest(scope=scope):
+                scan = self.module.scan(self.root, only=scope)
+                self.assertFalse(self.finish(scan, reported=reported, output_sha256=digest)['checkpoint_advanced'])
+                self.assertNotIn('output_sha256', json.loads(self.state.read_text()))
+                self.assertEqual(self.module.scan(self.root)['selected'], [self.summary.name])
+
+    def test_lock_is_never_stolen_and_marker_failure_reports_persisted_state(self):
+        scan = self.module.scan(self.root, now_ns=200)
+        digest = self.stage('report')
+        lock = self.local / 'triage.lock'
+        lock.write_text('other writer')
+        with self.assertRaises(FileExistsError):
+            self.write(scan, 'report')
+        with self.assertRaises(FileExistsError):
+            self.finish(scan, output_sha256=digest)
+        self.assertEqual(lock.read_text(), 'other writer')
+        lock.unlink()
+        self.write(scan, 'report')
+        with patch('os.utime', side_effect=OSError('marker failure')):
+            with self.assertRaisesRegex(OSError, 'triage-state.json.*200.*last-triage'):
+                self.finish(scan, output_sha256=digest)
+        self.assertEqual(json.loads(self.state.read_text())['checkpoint_ns'], 200)
+        self.assertNotEqual(self.marker.stat().st_mtime_ns, 200)
+        fresh = self.module.scan(self.root, now_ns=300)
+        self.assertEqual(fresh['selected'], [])
+        self.write(fresh, 'report')
+        self.finish(fresh, output_sha256=digest)
+        self.assertEqual(self.marker.stat().st_mtime_ns, 300)
+
+    def test_owner_edit_after_backup_preserves_both_versions(self):
+        self.report(self.summary.name, 'original')
+        scan = self.module.scan(self.root)
+        make_file = tempfile.NamedTemporaryFile
+
+        def concurrent_edit(*args, **kwargs):
+            if kwargs.get('dir') == self.reports:
+                self.summary.write_text('latest owner edit')
+            return make_file(*args, **kwargs)
+
+        with patch('tempfile.NamedTemporaryFile', side_effect=concurrent_edit):
+            with self.assertRaisesRegex(ValueError, 'triage-report.md'):
+                self.write(scan)
+        self.assertEqual(self.summary.read_text(), 'latest owner edit')
+        self.assertEqual([p.read_text() for p in self.local.glob('triage-previous-*.md')], ['original'])
+        self.assertFalse(list(self.reports.glob('.triage-*')))
+
+    def test_missing_selected_summary_cannot_overwrite_unreviewed_content(self):
+        self.report(self.summary.name, 'owner work')
+        scan = self.module.scan(self.root)
+        scan['selected'] = []
+        with self.assertRaisesRegex(ValueError, 'selected'):
+            self.write(scan)
+        self.assertEqual(self.summary.read_text(), 'owner work')
+
+    def test_cli_writes_and_checkpoints_then_rejects_stale_request(self):
+        def run(operation, *options, status=0):
+            result = subprocess.run([sys.executable, '-B', str(SOURCE), operation, '--root', str(self.root), *options],
+                                    text=True, capture_output=True)
+            self.assertEqual(result.returncode, status, result.stderr)
+            if status:
+                self.assertIn('BLOCKED / WHY:', result.stderr)
+                return result.stderr
+            return json.loads(result.stdout)
+
+        digest = self.stage('summary')
+        scan_path = self.local / 'scan.json'
+        scan_path.write_text(json.dumps(run('scan')))
+        done_path = self.local / 'completion.json'
+        done = {'outcomes': {}, 'inventories': self.complete, 'output_sha256': digest}
+        done_path.write_text(json.dumps(done))
+        paths = ['--scan', str(scan_path), '--completion', str(done_path)]
+        self.assertEqual(run('write', *paths, '--staged', 'draft.md')['output_sha256'], digest)
+        self.assertFalse(self.marker.exists())
+        done_path.write_text(json.dumps({**done, 'reported': True}))
+        self.assertTrue(run('checkpoint', *paths)['checkpoint_advanced'])
+        self.assertIn('stale', run('checkpoint', *paths, status=2))
+        self.assertEqual(run('scan')['selected'], [])
+        self.assertEqual(run('scan', '--report', self.summary.name)['selected'], [self.summary.name])
 
 
 if __name__ == '__main__':

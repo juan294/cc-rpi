@@ -8,16 +8,13 @@ never repairs files, changes native settings, enables services or publishes work
 
 <!-- rpi-overlay: .rpi/project/rpi-status.md from templates/references/project-overlay.md -->
 
-## Project orientation
+## Resume from current evidence
 
-Inspect the current branch, latest commits and working tree with read-only Git
-commands. Read root instructions, the current handoff, any active inline or linked phase and current notes for open items.
-If existing CI is relevant, inspect the exact branch and candidate SHA; report
-unavailable, missing, pending and completed results separately. Do not trigger
-hosted jobs.
+Inspect only the requested checkouts, defaulting to this one. Read the controlling instructions, current handoff, notes and active inline or linked phase. Use read-only Git operations to verify the actual path, branch or detached state, base, tip, recent commits and staged, unstaged and untracked changes. Preserve unrelated work. If the plan is missing, check the integration checkout and report any mismatch.
 
-Present a concise summary: branch, last commit, working tree, known CI state and
-open items. Do not infer a production branch from its name alone.
+For each objective give the worktree, branch and tip, pending changes, owner, approval boundary, last matching check and next available step. Label unknown ownership. After restart or compaction compare tested inputs, environment and candidate with current state. Mark stale or incomplete proof and name the check to repeat. Reuse a complete matching receipt. Where tasks overlap compare their combined diff and the evidence for that result. If no combined candidate exists, identify the overlap and integration owner. Never start a worker, merge or rerun a gate here.
+
+For existing CI distinguish missing, unavailable, pending and completed checks on the exact branch and SHA. Preserve the documented publication route. Never infer production from a branch name or trigger a job.
 
 ## Installation diagnostics
 
@@ -38,7 +35,7 @@ receipt and dependencies rather than inventing a cache path.
 Report these distinctions from the structured result:
 
 - Expected native skill roots/package versus filesystem candidates and supplied
-  native discovery; duplicates, legacy aliases, missing resources and drift.
+  native discovery, distinguishing plugin metadata from observed loading. Include duplicates, legacy aliases, missing resources and drift.
 - Codex's selected global and root-to-cwd instruction files, configured fallback
   names and byte limit; count complete file bytes including managed markers.
   Report the managed root's 8 KiB budget separately from the whole chain. The

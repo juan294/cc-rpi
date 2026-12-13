@@ -41,12 +41,9 @@ The core technique that makes RPI work at scale.
 
 **Three forms of compaction:**
 
-### 1. Ad-hoc compaction
-When your context starts filling up mid-session, pause and write progress to a markdown file:
+### 1. Resuming work
 
-> "Write everything we did so far to progress.md — note the end goal, the approach, steps completed, and the current issue we're working on."
-
-Then start a fresh conversation pointing at that file.
+Record the current decision, evidence and next step in the active artifact. After compaction or a restart, verify the handoff against the checkout and recheck permissions before continuing.
 
 ### 2. Subagent compaction
 Subagents do file searching, code reading, and analysis in THEIR context window and return only the structured summary to yours. This is NOT about "role-playing" — subagents are a **context control mechanism**.
@@ -58,9 +55,7 @@ Each phase produces a compact artifact:
 - Implement -> committed code + updated plan checkboxes
 - Validate -> validation report
 
-Prefer separate phase conversations using the handoff plus controlling contracts
-and targeted current-state verification. Reuse valid prior reads; do not reload
-all raw exploration or assume the handoff alone proves current state.
+Continue within the approved scope. Keep phase decisions distinct even when the conversation continues. Reuse valid source reads and revisit any changed inputs.
 
 **The ideal compacted output includes:**
 - What we're trying to accomplish (goal)
@@ -236,26 +231,9 @@ verify actual discovery instead of assuming one file supplies the whole context.
 - Check CLAUDE.md into git. It compounds in value as the team contributes.
 - Review it when things go wrong — if Claude ignores a rule, the file is probably too long.
 
-## Session Lifecycle
+## Troubleshooting session context
 
-Context doesn't have to be managed only through RPI phases. Claude Code provides session-level tools:
-
-- **`/clear`** — Reset context between unrelated tasks. The single most underused technique.
-- **`/compact <focus>`** — Summarize context with a focus. e.g., `/compact Focus on the API changes`. Customize compaction behavior in CLAUDE.md with instructions like "When compacting, always preserve the full list of modified files."
-- **`/rewind` or `Esc+Esc`** — Restore conversation, code, or both to any previous checkpoint. Every Claude action creates a checkpoint.
-- **`--continue`** — Resume the most recent conversation across terminal sessions.
-- **`--resume`** — Select from recent conversations. Use `/rename` to give sessions descriptive names.
-- **Native diagnostics** — inspect the installed client's help and documented scope
-  before invoking a diagnostic. Prefer cc-rpi read-only `rpi-status` diagnostics
-  for installation and instruction-chain evidence. A diagnostic observation does
-  not authorize repairs, profile changes or external services.
-
-**When to clear vs compact:**
-- Switching to an unrelated task → `/clear`
-- Same task but context is heavy → `/compact`
-- Tried an approach that failed → `/rewind` to before the failed attempt
-- When repeated corrections stop producing new evidence → record state, revisit
-  the hypothesis and compact if needed; no fixed retry count determines failure
+For unrelated tasks reset context. If a long task loses focus, preserve its handoff and compact around the open decision. In Claude Code check local help for `/clear`, `/compact` and `--resume`. If corrections stop producing evidence, revisit the failing example before another attempt. Recheck files after any restore. Use `rpi-status` for read-only diagnostics. Session history cannot establish hook trust or permission to change settings.
 
 ## Headless Mode and Fan-out
 

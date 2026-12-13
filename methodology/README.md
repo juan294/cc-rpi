@@ -4,7 +4,7 @@
 
 ## Reading Order
 
-1. **[philosophy.md](philosophy.md)** — Core tenets, error amplification, mental alignment. Read this first to understand WHY the methodology works.
+1. **[philosophy.md](philosophy.md)** — Review the decision, the implementation and the proof.
 2. **[context-engineering.md](context-engineering.md)** — The foundational discipline: compaction, context quality, progressive disclosure, settings & permissions. This is the technical backbone.
 3. **[four-phases.md](four-phases.md)** — The Research-Plan-Implement-Validate workflow with detailed processes for each phase.
 4. **[agent-design.md](agent-design.md)** — Bounded assignments, domain coverage, independent review, native skills, optional teams and harness-specific tools.
@@ -14,7 +14,7 @@
 8. **[ci-and-guardrails.md](ci-and-guardrails.md)** — Pre-commit hooks, CI workflows, development guardrails, enforcement stack.
 9. **[scheduled-agents.md](scheduled-agents.md)** — Recurring quality agents on cron/launchd, shared context system.
 10. **[cost-monitoring.md](cost-monitoring.md)** — Session inheritance, explicit economy choices, and measuring cost per outcome.
-11. **[error-success-logging.md](error-success-logging.md)** — Framework for systematic skill improvement through logging.
+11. **[error-success-logging.md](error-success-logging.md)** — Keep a regression case or a decision in the current record.
 12. **[webmcp-tool-design.md](webmcp-tool-design.md)** — Agent-facing tool design as an RPI application: the WebMCP/server-MCP boundary, the role-play-then-eval obligation. Conditional knowledge, not part of the spine -- read it when a project exposes tools to an agent.
 
 ## The One-Paragraph Summary

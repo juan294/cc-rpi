@@ -66,93 +66,9 @@ or assume a fixed set of agent types. Native capabilities remain optional.
 
 ## Phase Handoffs
 
-Each RPI phase runs in its own conversation with a fresh context window. Context does NOT carry over automatically — the handoff artifact is what transfers knowledge between phases.
+Use the current research, plan or implementation record for the [handoff](../templates/skills/rpi-implement/references/handoff.md). Keep the approved scope, decision, owners, exact evidence, deviations and next gate together. Follow the active inline phase or its link. A phase boundary requires a decision unless the owner already authorized continuation. Independent review still applies.
 
-### What Carries Over vs What Starts Fresh
-
-| Carries Over (via artifacts) | Starts Fresh |
-|------------------------------|-------------|
-| Research documents, plan files, phase files | The Claude Code conversation/session |
-| Task status, action items, next steps | Tool output, intermediate search results |
-| Key learnings and discoveries | File content (agent re-reads as needed) |
-| Git identity and approved owner scope | Native permission/trust state, rechecked rather than inferred from a handoff |
-| File references with `file:line` | Exploration paths and dead ends |
-
-### How Each Phase Receives Context
-
-| Transition | What the receiving phase reads |
-|------------|-------------------------------|
-| Research → Plan | The research document. The planner reads it fully, then investigates gaps locally or through bounded assignments. The planner does NOT re-do the research — it trusts the document but verifies claims through code when something seems off. |
-| Plan → Implement | Read the master, its inline phase or the linked phase files, and the notes. Verify the approved scope and current inputs. |
-| Implement → Validate | The plan file (for success criteria) + git diff + test results. The validator checks the plan's criteria against the actual codebase state. |
-| Any phase → Resume later | A handoff document (see template below). When you pause work mid-phase and resume in a new session, the handoff carries the critical context. |
-
-### The Handoff Document
-
-When pausing work and resuming later (whether between phases or within a long phase), create a handoff document. Its purpose is to compact and summarize context so a fresh session can continue without loss.
-
-**Storage:** `docs/handoffs/YYYY-MM-DD-description.md`
-
-**Template:**
-
-```markdown
----
-date: [ISO datetime]
-branch: [current branch]
-git_commit: [current HEAD hash]
-status: [in-progress | paused | blocked]
----
-
-# Handoff: [Description]
-
-## Objective and Approved Scope
-- Objective, authorized phases/actions and explicit version or release request
-- Base commit, current HEAD, worktree path, dirty/untracked state
-
-## Evidence and Decisions
-- Findings and dispositions, decisions, deviations and retained risks
-- Checks run, results, receipt paths and exact tested candidate identity
-- On resume: verify actual refs/files and rerun invalidated checks
-
-## Tasks
-- [x] Task 1 — completed
-- [ ] Task 2 — in progress (describe current state)
-- [ ] Task 3 — planned
-
-## Critical References
-- `src/auth/login.ts:8` — main entry point
-- `docs/plans/2025-12-16-rate-limiting.md` — implementation plan
-
-## Recent Changes
-- `src/auth/rate-limiter.ts` — new file, rate limiter core
-- `tests/auth/rate-limiter.test.ts:15-48` — 6 unit tests added
-
-## Learnings
-- The Redis INCR+EXPIRE pattern must be atomic (use MULTI/EXEC)
-- Existing session storage at `src/auth/session.ts` uses the same Redis instance
-
-## Next Steps
-1. Implement the middleware wrapper (Phase 2 of the plan)
-2. Wire the middleware into `src/routes/auth.ts:12`
-
-## Blockers
-(None currently — or describe what's blocking progress)
-```
-
-### Resume Scenarios
-
-When resuming from a handoff, the agent should classify the situation before acting:
-
-| Scenario | What to do |
-|----------|-----------|
-| **Clean continuation** — all changes present, no conflicts | Pick up from the next step in the handoff |
-| **Diverged codebase** — other changes merged since handoff | Verify handoff changes still apply, reconcile if needed |
-| **Incomplete work** — tasks marked in-progress | Complete the in-progress work before moving to next steps |
-| **Stale handoff** — significant time passed | Re-verify critical assumptions through targeted research before continuing |
-
-**Rule:** Never assume handoff state matches current state. Always verify before continuing.
-
----
+After a restart, run `rpi-status` on the requested checkouts. Compare current files and refs with the handoff. Check the combined diff if another task changed the same behavior. A passing receipt for each part leaves the combined result untested. Reuse a complete receipt only on matching inputs. Leave conflicting edits with their owners and report the next safe step.
 
 ## Phase 1: Research
 
@@ -353,7 +269,7 @@ Mismatch discovered mid-implementation
 ├── Moderate: API/interface differs from what plan assumed?
 │   └── STOP. Report: Expected [X], Found [Y], Why it matters.
 │       ├── User says "adapt the plan" → update plan file, continue
-│       └── User says "go back to research" → /clear, new rpi-research session
+│       └── User says "go back to research" → reopen the disputed question with rpi-research
 ├── Major: the approach won't work (wrong architecture, missing dependency)?
 │   └── STOP. Do NOT attempt a workaround.
 │       Report what you found and why the plan can't proceed.

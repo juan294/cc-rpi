@@ -67,7 +67,7 @@ def shellcheck(root):
     require_inputs(root, files, (
         "scripts/install.sh", "scripts/verify-local.sh",
         "templates/scripts/cc-rpi-update-agent.sh",
-        "templates/scripts/agents/contract-metrics-agent.sh",
+        "templates/scripts/agents/install-agents.sh",
         "templates/scripts/verify-counts.sh", "templates/scripts/verify-skills.sh",
         "templates/scripts/verify-version.sh", "templates/scripts/check-tree-drift.sh",
         "templates/hooks/guard-bash.sh", "templates/hooks/verify-edit.sh",

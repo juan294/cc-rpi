@@ -499,6 +499,14 @@ class PolicyTests(PolicyFixture):
         self.assertEqual(set(record), {'ts', 'session_id', 'hook', 'decision', 'rule', 'file'})
         self.assertEqual((record['decision'], record['rule']), ('block', 'protected-branch'))
 
+        metrics = subprocess.check_output([sys.executable, ROOT / 'templates/scripts/contract-metrics.py',
+                                           '--json', '.rpi/local/contract-events.jsonl'], cwd=self.project)
+        report = json.loads(metrics)
+        self.assertEqual(report['status'], 'observed')
+        groups = report['by_provenance']
+        self.assertEqual(groups['fixture']['by_hook'], {'rpi-policy-claude': {'block': 1}})
+        self.assertEqual(groups['unknown']['total'], 0)
+
 
 if __name__ == '__main__':
     unittest.main()

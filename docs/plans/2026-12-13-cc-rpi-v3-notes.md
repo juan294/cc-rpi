@@ -20,7 +20,29 @@ One worker owned only the renderer, shared fragment, manifest, entry markers and
 
 ## Reading the verification records
 
-Each phase below starts at the preceding checkpoint and ends at the commit adding its section on `cc-rpi-v3`. Find a checkpoint with `git log -S "## Phase 2." -- docs/plans/2026-12-13-cc-rpi-v3-notes.md` using the relevant phase number. Read the corresponding `.rpi/local/phase2-verification.json` and `.rpi/local/phase2-test-results.json` with that number for the exact identity, runtime, exits and measurements. Only a matching complete receipt proves the local gate. Native inference, service and platform evidence stay separate. Recheck before promotion.
+Phase 2 ends at `2d977af`. Each later phase starts at the preceding checkpoint and ends at the commit adding its section on `cc-rpi-v3`. Find a checkpoint with `git log -G "^## Phase 3[.]" -- docs/plans/2026-12-13-cc-rpi-v3-notes.md` using the relevant phase number. Read the corresponding `.rpi/local/phase2-verification.json` and `.rpi/local/phase2-test-results.json` with that number for the exact identity, runtime, exits and measurements. Only a matching complete receipt proves the local gate. Native inference, service and platform evidence stay separate. Recheck before promotion.
+
+## Phase 2. Daily workflows
+
+The source and verification checkpoint for phase 2 is 2d977af. Its tracking paragraph landed with that commit. The heading guard mistook a search example for a completed section, so this supplement accompanies the next checkpoint.
+
+Two bounded author assignments covered discovery through planning and implementation through validation respectively. Each owned only the named skills and the corresponding notation or simplification guidance. They returned source checks, limits and byte comparisons. The integration owner aligned examples, handoff, methodology, tests and rendered copies. Independent review identified inconsistent reader coverage, reviewer authority, legacy examples, reference tests and resumed handoff lookup. All were repaired and approved on re-review.
+
+The three old walkthroughs failed selector checks. The corrected examples and the rendered mandatory references passed in both clients' packages. The four daily entries measured 17,024 expanded source bytes against 20,925. That figure excludes native preambles and loaded references. The local exercise at `.rpi/local/phase2-daily.py` reproduced two wrong page results that the shared view alone missed. The route checks failed separately and passed after restoration. Additional synthetic controls covered interruption, a shorter refresh, later labels, consent, expiry, filesystem identity and a relative operation budget. These exercises cannot prove model behavior. Keep the two live repeats per client and scenario outstanding.
+
+Simplification removed duplicate walkthrough transcripts, aligned ownership and reused existing skill resources. No model selection or publication change.
+
+All ten local checks passed on `2d977af` with 798 passing tests and zero skips. Measured line coverage was 90.61% and branch coverage was 87.25%.
+
+## Phase 3. Triage and resume
+
+Base `2d977af`. One local assignment owned the triage helper, reference, skill and tests. The other covered the metrics CLI and producer tests. Each returned failing controls and restored runs. The integration owner covered resume, scheduler discovery, documentation, examples and rendering. Review was independent and read-only. Work stayed local with one slot per assignment and no job changes.
+
+The three scans selected one input, then the old digest twice on stock and no new work twice on the candidate. A carried decision stayed visible. The portfolio reader showed 48 hours after incomplete discovery and zero after a quiet replacement. Replayed pages retained 31 distinct dependency requests. A missing legacy summary or vanished worktree initially escaped detection. Both review findings now fail closed with regression tests. The reviewer approved those repairs and the fixed clock. See `tests/test_triage_state.py:173-281`. The lock protects cooperating writers. An independent writer can still race the final check. Reconcile from the staged draft, previous copy and actual bytes before retrying.
+
+In the restart exercise both checkouts had the same commit. Only the clean review checkout could reuse the earlier gate. The editor owned a pending change requiring fresh integrated proof. Both read-only diagnostics returned successfully without changing the candidate. See `.rpi/local/phase3-resume.log`. A mutation that swallowed failed discovery returned a false success and failed the test. The restored installer passed all 11 cases. Simplification shares the validated schedule, avoids repeated parsing and retains one scheduler snapshot. A clean template has no scheduled script. Existing owner jobs and old logs remain untouched.
+
+The on-demand CLI separates missing, empty, malformed and fixture streams. Removing a provenance check or changing UTC classification failed the corresponding controls. See `tests/test_contract_metrics.py:28-96`. The full local gate and offline metadata use the records described above. No inference run, live scheduler action or external API call. Carry the stable report path and read-only status into phase 4. No retained task services.
 
 ## Deviations
 

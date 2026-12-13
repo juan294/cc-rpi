@@ -7,7 +7,7 @@ The walkthroughs use the direct Claude route. See [client selectors](../GUIDE.md
 - [Research with source references](research-document.md)
 - [Historical multi-phase plan](implementation-plan.md) and its [first phase](implementation-plan-phases/phase-1.md)
 - [Pseudocode for state changes and failure paths](pseudocode-examples.md)
-- [Error record](error-log.md) and [success record](success-log.md)
+- [Regression test](error-log.md) and [decision in a phase review](success-log.md)
 
 Treat the historical plan as a review exercise. The master calls a fixed bucket a sliding window (`implementation-plan.md:15,32-36`). The first phase disagrees on whether to block at or above the limit (`implementation-plan-phases/phase-1.md:12,31`). Resolve these before implementing. Record shared decisions once and add the consumer sweep and recovery checks.
 
