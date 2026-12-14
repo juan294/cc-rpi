@@ -9,7 +9,9 @@ description: "Execute approved phases with failing examples, independent review,
 
 ## Confirm the change
 
-Read the controlling instructions, approved plan, selected phase (inline or separate), checkmarks, findings, notes and [handoff](references/handoff.md) fully. Verify worktree, branch, base, tip and pending edits against them. Recover a missing plan from the integration checkout. Preserve owner edits and reconcile revisions by finding ID before writing. Amend only the requested behavior. Answer questions about other changes without editing them.
+Before the first edit, open [references/handoff.md](references/handoff.md) from this skill's directory. Read it and the controlling instructions at the project root and along each affected path in full. Stop if the handoff or a required instruction is unavailable.
+
+Read the full approved plan, selected phase (inline or separate), checkmarks, findings and notes. Verify worktree, branch, base, tip and pending edits against them. Recover a missing plan from the integration checkout. Preserve owner edits and reconcile revisions by finding ID before writing. Amend only the requested behavior. Answer questions about other changes without editing them.
 
 Track selected phases in dependency order. Work on an isolated local branch or worktree from the agreed base. Use existing research and inspect relevant code and tests. Before relying on a scale or compatibility claim, test it against the agreed baseline and budget. If an assumption fails, record the mismatch, impact and plan adjustment before dependent work. Resolve routine discrepancies. Get an owner decision for new scope, architecture or an unsafe trade. If cost or time is challenged, compare remaining work with a smaller route including switching cost.
 

@@ -270,9 +270,9 @@
     "sha256": "8bd3144c2cd1d35bf1898b74cf240c26b571dd5d7a888c46425e9e79e056661b"
   },
   "claude/skills/rpi-implement/SKILL.md": {
-    "bytes": 5363,
+    "bytes": 5568,
     "mode": "644",
-    "sha256": "30bda5b4fce0a920ce417639b7f9cd2b2714820f58eeb0d56b580274dd28038f"
+    "sha256": "b8dee9bcfa4f6b39dd61b9b8531f2538d65a7184c65c79b7062a95ed38ab0ea8"
   },
   "claude/skills/rpi-implement/references/dispatch.md": {
     "bytes": 5922,
@@ -1020,9 +1020,9 @@
     "sha256": "8bd3144c2cd1d35bf1898b74cf240c26b571dd5d7a888c46425e9e79e056661b"
   },
   "codex/runtime/templates/skills/rpi-implement/SKILL.md": {
-    "bytes": 4563,
+    "bytes": 4768,
     "mode": "644",
-    "sha256": "9879d6588d02b35c53a705bce7291f463ebe082e16470b2d1b66b7e409af8df6"
+    "sha256": "3921676709642099759cbbf260e8ade3fc87232e959ecc4298a3971c23cd38e5"
   },
   "codex/runtime/templates/skills/rpi-implement/references/dispatch.md": {
     "bytes": 5922,
@@ -1505,9 +1505,9 @@
     "sha256": "8bd3144c2cd1d35bf1898b74cf240c26b571dd5d7a888c46425e9e79e056661b"
   },
   "codex/skills/rpi-implement/SKILL.md": {
-    "bytes": 5247,
+    "bytes": 5452,
     "mode": "644",
-    "sha256": "8ad1a3eeabb6929cd967467149c6a5d39c8514e0d8098722853cece2ef5b2142"
+    "sha256": "5b0833557390e132120c15a41a6b5a7d561b95b97909cefdadc04068b6665a71"
   },
   "codex/skills/rpi-implement/agents/openai.yaml": {
     "bytes": 43,
