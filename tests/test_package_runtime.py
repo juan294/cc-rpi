@@ -1,9 +1,8 @@
 """Exercise only extracted package entrypoints, including optional OS isolation.
 
-Normal CI needs Python alone. Required release isolation additionally runs:
-RPI_PACKAGE_TEST_IMAGE=cc-rpi-codex-native:0.153.4 python3 -m unittest discover \
-    -s tests -p test_package_runtime.py -v
-The named image must already exist; tests never pull or build one.
+For isolated release checks, set RPI_PACKAGE_TEST_IMAGE to a local image ID
+and RPI_PACKAGE_TEST_SOURCE to the extracted Codex package. See the selection
+and invocation in docs/release-verification.md. Tests never pull or build images.
 """
 import json
 import os

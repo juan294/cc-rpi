@@ -24,10 +24,24 @@ deployment, application datastore, registry publication or production smoke test
 | Environment | Artifact and fidelity | Authorized writes and limits |
 |---|---|---|
 | Local macOS | Exact candidate; real filesystem and CLI consumers | Synthetic fixture writes and owner-authorized repository changes; loopback reporting only |
-| Local Linux | Exact snapshot in a pinned Ubuntu 24.04 amd64 container, Python 3.11/3.13, network disabled for gates | Disposable fixture writes; proves Linux portable behavior, not a hosted service deployment |
+| Local Linux | Select the offline checks below from the complete release diff | Use disposable copies and record image IDs and cleanup |
 | Native harness fixtures | Digest-bound extracted packages; real clients and inference authentication | Synthetic local files and fake Git transport only; ambient capabilities and client versions recorded |
 | GitHub Actions | Exact published main SHA; Validate plus Coverage and its Portfolio report | One authorized completed-main push after local gates; no hosted debugging retries |
 | Preview/staging/production app | No applicable application target | No Vercel Preview or production deployment is part of this release |
+
+## Choose local checks
+
+Run the complete macOS gate for every release. Compare the last released tag with the exact candidate using `git diff --name-status --no-renames` and inspect the changes, including deleted files. Record both revisions and the selection. If only prose or instructions changed, stop at the first row. Otherwise apply every matching row. If the range or impact is unclear, run all rows.
+
+| Change since the last release | Additional offline checks |
+|---|---|
+| Only prose or instructions, including generated copies | None from this table. Keep the applicable native workflow and permission checks. |
+| Executable behavior, including scripts in templates, hooks, verification code, packaging or runtime configuration | Run `bash scripts/verify-local.sh` in a pinned Ubuntu 24.04 amd64 environment with the tool versions from [Validate](../.github/workflows/validate.yml). Use an isolated clean Git checkout at the candidate SHA without credentials. |
+| Python compatibility, dependencies, supported runtime floor, paths, encoding, permissions, processes, signals, packaging or installation behavior | Run the same Ubuntu gate with Python 3.11 as well. |
+| Package contents, runtime dependencies, lifecycle or isolation tests | Run the [isolated package tests](#isolated-package-tests) on the extracted Codex package. |
+| Scheduler installer, its inputs or dependencies, agent discovery, schedule format, lifecycle contract or fixture | Run the [disposable scheduler check](#disposable-scheduler-lifecycle-acceptance). |
+
+These are local release checks. Keep hosted CI routing, selected charters, database checks and plan-specific requirements unchanged. Use pre-provisioned images only. Record the image ID, platform, tool versions, input hashes, commands and exits. A missing selected environment blocks its check. The two isolated fixtures below can use the host's Linux architecture. Neither provides Ubuntu amd64 evidence.
 
 ## Required obligations
 
@@ -77,33 +91,34 @@ Remote-only failures stay failures and are diagnosed locally; no automatic rerun
 or repair-and-repush loop is authorized by this profile. Preserve operational
 evidence in its ignored local location when it is still needed for recovery.
 
-## Disposable scheduler lifecycle acceptance
+## Isolated package tests
 
-The tracked fixture exercises the shipped installer with a fake `launchctl`,
-including repeated install/removal, failed reload/removal, unavailable status,
-bootstrap failure and interrupted-install recovery. It checks real generated
-plist files and durable fake scheduler state. This proves the installer contract;
-it does not claim actual macOS launchd compatibility or execute agent workloads.
-
-Run locally using the already-prepared Ubuntu image; no image build, pull, owner
-HOME mount, authentication mount or Docker socket is part of this check. The
-fixture refuses ordinary host execution, existing HOME scheduler directories,
-and nonempty fixture directories. The container keeps its default HOME unchanged.
+Use a local `node:24-bookworm` image with Bash, Git and Python 3.11+ for both isolated fixtures. Resolve the tag once to an immutable local ID and use that ID for both. Run from the extracted candidate root, outside the working checkout. Only synthetic directories and the selected fixture inputs may be mounted. Never mount owner homes, credentials or the Docker socket. Record the daemon and task ownership before running. Verify removal of task containers afterwards.
 
 ```bash
+set -eu
+image=$(docker image inspect --format '{{.Id}}' node:24-bookworm)
+printf 'Fixture image %s\n' "$image"
+RPI_PACKAGE_TEST_IMAGE="$image" RPI_PACKAGE_TEST_SOURCE="$PWD/generated/codex" \
+  python3 -m unittest discover -s tests -p test_package_runtime.py -v
+```
+
+## Disposable scheduler lifecycle acceptance
+
+Use the same image ID. If this is the only selected fixture, resolve `image` as above. The installer uses a fake `launchctl` and real plist files. The check covers repeated installation, removal, failure and interruption. Only the synthetic agent runs. This does not establish host launchd behavior. The fixture requires an unchanged container root HOME and an empty work directory.
+
+```bash
+set -eu
 mkdir -p .rpi/local
-RPI_SCHEDULER_EVIDENCE=$(mktemp -d "$PWD/.rpi/local/scheduler-acceptance.XXXXXX")
-printf 'Local scheduler evidence: %s\n' "$RPI_SCHEDULER_EVIDENCE"
-docker run --rm --init --pull never --platform linux/amd64 --network none \
+: "${image:?Set the local fixture image ID first}"
+work=$(mktemp -d "$PWD/.rpi/local/scheduler-acceptance.XXXXXX")
+printf 'Scheduler evidence %s on %s\n' "$work" "$image"
+docker run --rm --init --pull never --network none \
   --cap-drop ALL --security-opt no-new-privileges \
   --mount "type=bind,src=$PWD/tests/fixtures/scheduler-lifecycle.py,dst=/input/scheduler-lifecycle.py,readonly" \
   --mount "type=bind,src=$PWD/templates/scripts/agents/install-agents.sh,dst=/input/install-agents.sh,readonly" \
-  --mount "type=bind,src=$RPI_SCHEDULER_EVIDENCE,dst=/work" \
-  sha256:f13ee02e989c0cfd91c04426a3c235770521df3c1ea0f2d1e9339266e915aca4 \
-  python /input/scheduler-lifecycle.py --disposable-container
+  --mount "type=bind,src=$work,dst=/work" \
+  --entrypoint /usr/bin/python3 "$image" /input/scheduler-lifecycle.py --disposable-container
 ```
 
-Require exit zero and preserve `evidence/results.json` and `evidence/cleanup.json`
-from the printed local fixture directory. Results bind the installer and fixture
-hashes. This is a separate required local release check; ordinary CI runs the
-portable status tests without mutating any host scheduler state.
+Require exit zero. Preserve `evidence/results.json` and `evidence/cleanup.json` from the printed directory outside the disposable snapshot. Verify the installer and fixture hashes, empty fake registry, preserved owner sentinel, absent managed plists and reaped child. Ordinary CI keeps the portable status tests.

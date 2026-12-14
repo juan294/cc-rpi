@@ -2,6 +2,8 @@
 
 ## 3.0 local candidate
 
+The [release profile](release-verification.md#choose-local-checks) selects local checks from the complete release diff. The historical environments below apply to their recorded candidates.
+
 At `373027a`, Claude Code 2.1.346 and Codex CLI 0.177.4 installed the local plugins in disposable homes with network access disabled. The managers listed 32 Claude skills and 33 Codex skills, including the Codex simplification helper. The installed skill files matched the package and both runtimes passed validation.
 
 Clean and customized 2.2.1 installations upgraded in disposable projects. A stale plan and a conflict left the target unchanged. See the [upgrade procedure](migrations/v3.md) and [candidate record](plans/2026-12-13-cc-rpi-v3-notes.md#phase-7-acceptance-repairs).
