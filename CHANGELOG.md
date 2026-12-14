@@ -6,9 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
-## [3.0.0] - 2026-12-13
+## [3.0.0] - 2026-12-14
 
-Local candidate. Publication is pending. See the [upgrade and recovery guide](docs/migrations/v3.md).
+See the [upgrade and recovery guide](docs/migrations/v3.md).
 
 ### Fixed
 

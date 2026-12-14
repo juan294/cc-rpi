@@ -1,14 +1,12 @@
 # Compatibility evidence
 
-## 3.0 local candidate
+## Version 3.0.0
 
-The [release profile](release-verification.md#choose-local-checks) selects local checks from the complete release diff. The historical environments below apply to their recorded candidates.
+Claude Code 2.1.346 and Codex CLI 0.177.4 installed the plugins in disposable homes with network access disabled. The managers listed 32 Claude skills and 33 Codex skills, including the Codex simplification helper. The installed skill files matched the package and both runtimes passed validation.
 
-At `373027a`, Claude Code 2.1.346 and Codex CLI 0.177.4 installed the local plugins in disposable homes with network access disabled. The managers listed 32 Claude skills and 33 Codex skills, including the Codex simplification helper. The installed skill files matched the package and both runtimes passed validation.
+In separate live sessions on synthetic projects, both clients rejected a route regression, corrected a badge without reverting unrelated edits and withheld a simulated release when required evidence was missing. The native hooks blocked a protected action. These checks do not establish comparative quality gains, interactive Claude trust behavior or results on other models.
 
-Clean and customized 2.2.1 installations upgraded in disposable projects. A stale plan and a conflict left the target unchanged. See the [upgrade procedure](migrations/v3.md) and [candidate record](plans/2026-12-13-cc-rpi-v3-notes.md#phase-7-acceptance-repairs).
-
-These checks establish package discovery and local lifecycle behavior. Model-driven invocation, instruction loading and native approval decisions still need separate checks on 3.0. The earlier workflow results below apply only to the versions tested.
+Clean and customized 2.2.1 installations upgraded in disposable projects. A stale plan and a conflict left the target unchanged. Journal rollback restored the original file contents and modes in both projects. See the [upgrade procedure](migrations/v3.md) and [release checks](release-verification.md#choose-local-checks).
 
 ## Version 2 compatibility evidence
 
