@@ -18,7 +18,9 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ('templates/scripts/check-tree-drift.sh', 'templates/scripts/verify-version.sh')
-# A list well beyond any pipe buffer whose FIRST line is the entry looked up.
+# Generate padding inside Bash to avoid the per-argument size limit on Linux.
+PIPE_INPUT = r"""LIST=$(printf 'first-entry\n%1048576s\n' x)"""
+# Multi-line input for repeated literal membership checks.
 BIG = 'first-entry\\n' + 'filler-line-padding-to-fill-the-pipe-buffer-000000\\n' * 2500
 
 TERMINATORS = {'|', '||', '&&', ';', ';;', '&', ')', '|&', '(', '\n'}
@@ -188,20 +190,25 @@ class PipefailMembershipTests(unittest.TestCase):
         return match.group(0)
 
     def test_the_old_pipeline_form_really_loses_a_present_entry(self):
-        # Deterministic: 300 KB cannot sit in the pipe, so grep -q exits before printf has finished writing.
-        program = ("set -euo pipefail; LIST=$(printf '" + BIG + "'); misses=0\n"
-                   "for i in $(seq 1 50); do printf '%s\\n' \"$LIST\" | grep -qxF first-entry || misses=$((misses+1)); done\n"
-                   "echo \"$misses\"")
-        self.assertGreater(int(run_bash(program).stdout.strip()), 0, 'the pattern this suite forbids must demonstrably fail')
+        program = "set -uo pipefail\n" + PIPE_INPUT + r"""
+printf '%s\n' "$LIST" | grep -qxF first-entry
+echo "$? ${PIPESTATUS[*]}"
+"""
+        result = run_bash(program)
+        # grep found the entry, but SIGPIPE on printf made the pipeline fail.
+        self.assertEqual(result.stdout.strip(), '141 141 0', result.stderr)
 
     def test_list_has_never_misses_a_present_entry_under_pipefail(self):
         for script in SCRIPTS:
             with self.subTest(script=script):
-                program = ("set -euo pipefail\n" + self.helper(script) + "\nLIST=$(printf '" + BIG + "'); misses=0; false_hits=0\n"
+                program = ("set -euo pipefail\n" + self.helper(script) + "\n" + PIPE_INPUT + "\n"
+                           'list_has first-entry "$LIST"\n'
+                           "LIST=$(printf '" + BIG + "'); misses=0; false_hits=0\n"
                            "for i in $(seq 1 500); do list_has first-entry \"$LIST\" || misses=$((misses+1)); "
                            "list_has absent-entry \"$LIST\" && false_hits=$((false_hits+1)); done\n"
                            "echo \"$misses $false_hits\"")
                 result = run_bash(program)
+                self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout.strip(), '0 0', result.stderr)
 
     def test_list_has_matches_whole_lines_literally(self):
