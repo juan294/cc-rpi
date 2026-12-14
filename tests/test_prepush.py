@@ -547,11 +547,13 @@ class InstalledHookTests(InstalledHookFixture):
     def test_outside_a_repository_and_with_a_file_for_hooks_nothing_is_written(self):
         outside = self.workspace / 'not-a-repo'
         outside.mkdir()
-        environment = {**self.environment, 'HOME': str(outside), 'GIT_CEILING_DIRECTORIES': str(self.workspace)}
+        # Rosetta can create $HOME/.cache even for /bin/true. Keep HOME outside the directory under test.
+        environment = {**self.environment, 'HOME': str(self.workspace), 'GIT_CEILING_DIRECTORIES': str(self.workspace)}
         result = subprocess.run(['bash', '-c', INSTALL], cwd=outside, env=environment, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(result.stderr.startswith('BLOCKED / WHY: the current directory is not inside a Git repository'), result.stderr)
         self.assertEqual(list(outside.iterdir()), [])
+        self.assertFalse((self.workspace / 'hooks').exists())
         self.assertFalse(Path('/hooks').exists())
         blocker = self.workspace / 'hooks-is-a-file'
         blocker.write_text('not a directory\n')
