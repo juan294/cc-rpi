@@ -3,7 +3,7 @@
 A Research, Plan, Implement, and Validate blueprint for Claude Code and Codex.
 
 [![CI](https://github.com/juan294/cc-rpi/actions/workflows/validate.yml/badge.svg)](https://github.com/juan294/cc-rpi/actions/workflows/validate.yml)
-[![Version: v3.0.0](https://img.shields.io/badge/Version-v3.0.0-orange.svg)](https://github.com/juan294/cc-rpi/releases/tag/v3.0.0)
+[![Version: v3.0.1](https://img.shields.io/badge/Version-v3.0.1-orange.svg)](https://github.com/juan294/cc-rpi/releases/tag/v3.0.1)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Give coding agents a repeatable way to understand a repository, agree on changes, and verify the result. One shared workflow source supplies native skills and project rules for both clients.

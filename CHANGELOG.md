@@ -6,9 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-15
+
 ### Fixed
 
-- Triage can save a YELLOW or RED report when GitHub explicitly confirms that an alert product is disabled or code scanning has no analysis. The last complete checkpoint stays in place. Permission errors and incomplete results still block replacement.
+- Triage can save a YELLOW or RED report when GitHub explicitly confirms that an alert product is disabled or code scanning has no analysis. The last complete checkpoint stays in place. Permission errors and incomplete pages still block replacement.
 
 ## [3.0.0] - 2026-12-14
 

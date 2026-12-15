@@ -1,5 +1,9 @@
 # Compatibility evidence
 
+## Version 3.0.1
+
+Update both the triage skill and its bundled helper together. Existing checkpoints need no migration. A report that lists [confirmed scanning gaps](../templates/references/triage-state.md#scanning-gaps) remains eligible for review on the next scan. Version 3.0.0 can read the checkpoint but cannot refresh the report while these gaps persist.
+
 ## Version 3.0.0
 
 Claude Code 2.1.346 and Codex CLI 0.177.4 installed the plugins in disposable homes with network access disabled. The managers listed 32 Claude skills and 33 Codex skills, including the Codex simplification helper. The installed skill files matched the package and both runtimes passed validation.

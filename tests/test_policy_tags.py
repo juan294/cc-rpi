@@ -37,7 +37,7 @@ class TagFixture(test_policy.PolicyFixture):
 
 
 class VersionTagTests(TagFixture):
-    VERSIONS = ('v1', 'v1.0', 'V3.0.0', 'v2.0.0rc1', 'v5.0.0_x', 'v1.2.3-beta.1+build.5', '1.2.3.4', '2.0', 'release-1.0.0', 'release-v1',
+    VERSIONS = ('v1', 'v1.0', 'V9.8.7', 'v2.0.0rc1', 'v5.0.0_x', 'v1.2.3-beta.1+build.5', '1.2.3.4', '2.0', 'release-1.0.0', 'release-v1',
                 'v1.2.3-rc.1', 'v1x', 'rel_2.1')
     BRANCHES = ('issue-42', 'fix-123', 'feature-2', 'release-1', '1', '2026-11-09', 'nightly', 'latest', 'release-candidate', 'v', 'x',
                 '1password', 'v1.', '1.1.1.', 'main', 'feature/v1.0', 'fix_7', 'sprint-12')
@@ -65,7 +65,7 @@ class VersionTagTests(TagFixture):
                           'git push origin --delete v1', 'git push origin --delete tag v1', 'git push -d origin v1',
                           'git push --force-with-lease origin refs/tags/v1.0', 'git push -f origin tags/v1.0',
                           "git push -f origin 'refs/tags/*:refs/tags/*'", "git push -f origin '+refs/tags/v*:refs/tags/v*'",
-                          'git push -f origin release-1.0.0', 'git push -f origin V3.0.0', 'git push -f origin 2.0',
+                          'git push -f origin release-1.0.0', 'git push -f origin V9.8.7', 'git push -f origin 2.0',
                           'git push origin --delete "refs/tags/v$N"', 'git push -f origin "v$N"',
                           'git push -f origin HEAD:v1.0', 'git push -f origin feat2:release-v1',
                           'gh release delete v1.0 --cleanup-tag --yes', 'gh api -X DELETE repos/o/r/git/refs/tags/v1.0'], 'version tag')
@@ -88,7 +88,7 @@ class VersionTagTests(TagFixture):
         gate.policy(require_verification_receipt=True)
         gate.commit('Opt in')
         head = gate.git('rev-parse', 'HEAD')
-        for name in ('v1.0', 'release-v1', '2.0', 'V3.0.0-rc.1'):
+        for name in ('v1.0', 'release-v1', '2.0', 'V9.8.7-rc.1'):
             gate.assert_refused(gate.line('refs/tags/' + name, head), reason='verification evidence is missing')
         for name in ('release-1', '1', 'issue-42', '2026-11-09', 'nightly'):
             gate.assert_passes(gate.line('refs/tags/' + name, head))

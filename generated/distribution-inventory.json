@@ -17,7 +17,7 @@
   "claude/.rpi/distribution.json": {
     "bytes": 41973,
     "mode": "644",
-    "sha256": "b2cd476c5d42fe33c3de570b045cc92a4120c3ec393f9644fa646ec59f9c9824"
+    "sha256": "c0a77e10dc1146d9cece317ec5065bf486c89749035ff8db23482c6665aaba91"
   },
   "claude/.rpi/scripts/rpi-candidate.py": {
     "bytes": 3949,
@@ -57,12 +57,12 @@
   "claude/.rpi/scripts/rpi-policy.py": {
     "bytes": 34146,
     "mode": "644",
-    "sha256": "052f6e23bf7fc60378f3fa5038291bad11e9380b1b479fc45dd03d57826a9928"
+    "sha256": "15fc32cb9df6f858da51e580c3fd97cbd83042afb55ba1b1a2b6b0e91be29cf6"
   },
   "claude/.rpi/scripts/rpi-prepush.py": {
     "bytes": 26014,
     "mode": "644",
-    "sha256": "b12d4f885fb3801e692c3264e03132af316bacab287e3026abe321ab146de0b0"
+    "sha256": "606b2e993e0317cf5684b7a608c391120cdd865f984bbd7a8a5a77d9c5b6b255"
   },
   "claude/.rpi/scripts/rpi-verify.py": {
     "bytes": 12621,
@@ -522,12 +522,12 @@
   "codex/.claude-plugin/marketplace.json": {
     "bytes": 236,
     "mode": "644",
-    "sha256": "7d2b9f154d68b5c41ed1d84433376c57b95b7c5d132abd30c6d819988ba61380"
+    "sha256": "482920a3e90539e39b96941843b514c054ead1e17155cb4df03c96657bc4654a"
   },
   "codex/.codex-plugin/plugin.json": {
     "bytes": 202,
     "mode": "644",
-    "sha256": "afec6ef74cc757edff08f2c44a3a25a7f508de86592a9d2ee7cd3257ecc6d65f"
+    "sha256": "9a88deb7e91d1c12f40717f6d2cb5726ad7413c1c238c7cc5e83e999993eeb41"
   },
   "codex/.codex/rules/rpi.rules": {
     "bytes": 470,
@@ -552,7 +552,7 @@
   "codex/.rpi/distribution.json": {
     "bytes": 41973,
     "mode": "644",
-    "sha256": "b2cd476c5d42fe33c3de570b045cc92a4120c3ec393f9644fa646ec59f9c9824"
+    "sha256": "c0a77e10dc1146d9cece317ec5065bf486c89749035ff8db23482c6665aaba91"
   },
   "codex/.rpi/scripts/rpi-candidate.py": {
     "bytes": 3949,
@@ -592,12 +592,12 @@
   "codex/.rpi/scripts/rpi-policy.py": {
     "bytes": 34146,
     "mode": "644",
-    "sha256": "052f6e23bf7fc60378f3fa5038291bad11e9380b1b479fc45dd03d57826a9928"
+    "sha256": "15fc32cb9df6f858da51e580c3fd97cbd83042afb55ba1b1a2b6b0e91be29cf6"
   },
   "codex/.rpi/scripts/rpi-prepush.py": {
     "bytes": 26014,
     "mode": "644",
-    "sha256": "b12d4f885fb3801e692c3264e03132af316bacab287e3026abe321ab146de0b0"
+    "sha256": "606b2e993e0317cf5684b7a608c391120cdd865f984bbd7a8a5a77d9c5b6b255"
   },
   "codex/.rpi/scripts/rpi-verify.py": {
     "bytes": 12621,
@@ -687,7 +687,7 @@
   "codex/runtime/templates/adapters/codex-marketplace.json": {
     "bytes": 236,
     "mode": "644",
-    "sha256": "7d2b9f154d68b5c41ed1d84433376c57b95b7c5d132abd30c6d819988ba61380"
+    "sha256": "482920a3e90539e39b96941843b514c054ead1e17155cb4df03c96657bc4654a"
   },
   "codex/runtime/templates/adapters/codex-permissions.rules": {
     "bytes": 470,
@@ -697,7 +697,7 @@
   "codex/runtime/templates/adapters/codex-plugin.json": {
     "bytes": 202,
     "mode": "644",
-    "sha256": "afec6ef74cc757edff08f2c44a3a25a7f508de86592a9d2ee7cd3257ecc6d65f"
+    "sha256": "9a88deb7e91d1c12f40717f6d2cb5726ad7413c1c238c7cc5e83e999993eeb41"
   },
   "codex/runtime/templates/adapters/codex.json": {
     "bytes": 178,
@@ -712,7 +712,7 @@
   "codex/runtime/templates/distribution.json": {
     "bytes": 41973,
     "mode": "644",
-    "sha256": "b2cd476c5d42fe33c3de570b045cc92a4120c3ec393f9644fa646ec59f9c9824"
+    "sha256": "c0a77e10dc1146d9cece317ec5065bf486c89749035ff8db23482c6665aaba91"
   },
   "codex/runtime/templates/e2e-pro-playbook-template.md": {
     "bytes": 56138,
@@ -842,12 +842,12 @@
   "codex/runtime/templates/scripts/rpi-policy.py": {
     "bytes": 34146,
     "mode": "644",
-    "sha256": "052f6e23bf7fc60378f3fa5038291bad11e9380b1b479fc45dd03d57826a9928"
+    "sha256": "15fc32cb9df6f858da51e580c3fd97cbd83042afb55ba1b1a2b6b0e91be29cf6"
   },
   "codex/runtime/templates/scripts/rpi-prepush.py": {
     "bytes": 26014,
     "mode": "644",
-    "sha256": "b12d4f885fb3801e692c3264e03132af316bacab287e3026abe321ab146de0b0"
+    "sha256": "606b2e993e0317cf5684b7a608c391120cdd865f984bbd7a8a5a77d9c5b6b255"
   },
   "codex/runtime/templates/scripts/rpi-runs.py": {
     "bytes": 3725,

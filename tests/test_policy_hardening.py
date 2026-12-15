@@ -151,7 +151,7 @@ class GateScalingAndTagTests(test_prepush.PrePushFixture):
 
     def test_version_tags_of_every_common_shape_are_gated_and_other_tags_are_not(self):
         tag_object = self.git('rev-parse', 'HEAD')
-        for name in ('v1.2.3.4', 'v2.0.0rc1', 'v1.0', 'v5.0.0_x', 'V3.0.0', 'release-1.0.0', 'v1', '2.0', '1.2.3', 'v1.2.3-beta.1+build.5'):
+        for name in ('v1.2.3.4', 'v2.0.0rc1', 'v1.0', 'v5.0.0_x', 'V9.8.7', 'release-1.0.0', 'v1', '2.0', '1.2.3', 'v1.2.3-beta.1+build.5'):
             with self.subTest(tag=name):
                 self.assert_refused(self.line('refs/tags/' + name, tag_object), reason='verification evidence is missing')
         for name in ('nightly', 'latest', 'release-candidate', 'stable', 'beta', 'x'):

@@ -56,7 +56,7 @@ class RetirementTests(unittest.TestCase):
         self.change(RULES, f'\n{last}. ', '\n')
         self.check_catalog(f'rules catalog missing IDs [{last}]')
         self.change(RULES, 'Retired so far: ', f'Retired so far: {last}, ')
-        self.change(LEDGER, '### Retirement Ledger', f'### Retirement Ledger\n| {last} | v3.0.0 | Merged | Rule #17 |')
+        self.change(LEDGER, '### Retirement Ledger', f'### Retirement Ledger\n| {last} | v9.8.7 | Merged | Rule #17 |')
         self.check_catalog()
 
     def test_highest_error_cannot_disappear_from_both_copies(self):
@@ -64,7 +64,7 @@ class RetirementTests(unittest.TestCase):
         self.change(ERRORS, f'## Error #{last}:', '')
         self.change(INDEX, f'- **#{last}:', '')
         self.check_catalog(f'errors catalog missing IDs [{last}]')
-        self.change(LEDGER, '## Error Retirement Ledger', f'## Error Retirement Ledger\n| {last} | v3.0.0 | Merged | Error #17 |')
+        self.change(LEDGER, '## Error Retirement Ledger', f'## Error Retirement Ledger\n| {last} | v9.8.7 | Merged | Error #17 |')
         self.check_catalog()
 
     def test_new_rule_requires_recording_its_allocation(self):
