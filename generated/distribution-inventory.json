@@ -430,9 +430,9 @@
     "sha256": "c802cc226b94e16df3b3978df190271f364fe38d00108574c3940ed288531def"
   },
   "claude/skills/rpi-triage/SKILL.md": {
-    "bytes": 11689,
+    "bytes": 12026,
     "mode": "644",
-    "sha256": "1e88448a87f33f884c807f87817bdf44640cc3ef719c3db0d5bd62b2e069d0c2"
+    "sha256": "6697c7dee581710bbd852567323c5c66dff7db9eea73c87853bcd6c0495b2ced"
   },
   "claude/skills/rpi-triage/references/handoff.md": {
     "bytes": 2921,
@@ -440,14 +440,14 @@
     "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
   },
   "claude/skills/rpi-triage/references/triage-state.md": {
-    "bytes": 4552,
+    "bytes": 6887,
     "mode": "644",
-    "sha256": "42ca0365cf94ce0cd9880c0253bada923347d184fe09974f95f74c329c1ec1f1"
+    "sha256": "cfad25ca067e44f4db202201172f1828b510f8353d0484acb75d3d82f938d7d5"
   },
   "claude/skills/rpi-triage/scripts/rpi-triage-state.py": {
-    "bytes": 15608,
+    "bytes": 18077,
     "mode": "644",
-    "sha256": "38f2c2e4354748b5f635a9c773e2af4ab35ba56a497d9a4099191c7e9d793c90"
+    "sha256": "943cdcd25aa5f13fa5693d0ab0a08cb89a2872470b36ef31545c12b21c72e8cb"
   },
   "claude/skills/rpi-update-docs/SKILL.md": {
     "bytes": 5989,
@@ -760,9 +760,9 @@
     "sha256": "66932f464280fc8dd485d07b249eac5057ffd2a0d93d3d9a35db534ff18196a3"
   },
   "codex/runtime/templates/references/triage-state.md": {
-    "bytes": 4552,
+    "bytes": 6887,
     "mode": "644",
-    "sha256": "42ca0365cf94ce0cd9880c0253bada923347d184fe09974f95f74c329c1ec1f1"
+    "sha256": "cfad25ca067e44f4db202201172f1828b510f8353d0484acb75d3d82f938d7d5"
   },
   "codex/runtime/templates/rules/deployment-safety.md": {
     "bytes": 1883,
@@ -855,9 +855,9 @@
     "sha256": "8bd3144c2cd1d35bf1898b74cf240c26b571dd5d7a888c46425e9e79e056661b"
   },
   "codex/runtime/templates/scripts/rpi-triage-state.py": {
-    "bytes": 15608,
+    "bytes": 18077,
     "mode": "644",
-    "sha256": "38f2c2e4354748b5f635a9c773e2af4ab35ba56a497d9a4099191c7e9d793c90"
+    "sha256": "943cdcd25aa5f13fa5693d0ab0a08cb89a2872470b36ef31545c12b21c72e8cb"
   },
   "codex/runtime/templates/scripts/rpi-verify.py": {
     "bytes": 12621,
@@ -1180,9 +1180,9 @@
     "sha256": "c802cc226b94e16df3b3978df190271f364fe38d00108574c3940ed288531def"
   },
   "codex/runtime/templates/skills/rpi-triage/SKILL.md": {
-    "bytes": 10889,
+    "bytes": 11226,
     "mode": "644",
-    "sha256": "5a642c3e0f5405f7b6ee735c96d681006ac6b28597c3f529ab0a507b098a6989"
+    "sha256": "57dff18a3ae62572cc0d5660bf38fc47162a29443773302600ba71f00635f745"
   },
   "codex/runtime/templates/skills/rpi-triage/references/handoff.md": {
     "bytes": 2921,
@@ -1190,14 +1190,14 @@
     "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
   },
   "codex/runtime/templates/skills/rpi-triage/references/triage-state.md": {
-    "bytes": 4552,
+    "bytes": 6887,
     "mode": "644",
-    "sha256": "42ca0365cf94ce0cd9880c0253bada923347d184fe09974f95f74c329c1ec1f1"
+    "sha256": "cfad25ca067e44f4db202201172f1828b510f8353d0484acb75d3d82f938d7d5"
   },
   "codex/runtime/templates/skills/rpi-triage/scripts/rpi-triage-state.py": {
-    "bytes": 15608,
+    "bytes": 18077,
     "mode": "644",
-    "sha256": "38f2c2e4354748b5f635a9c773e2af4ab35ba56a497d9a4099191c7e9d793c90"
+    "sha256": "943cdcd25aa5f13fa5693d0ab0a08cb89a2872470b36ef31545c12b21c72e8cb"
   },
   "codex/runtime/templates/skills/rpi-update-docs/SKILL.md": {
     "bytes": 5189,
@@ -1705,9 +1705,9 @@
     "sha256": "c802cc226b94e16df3b3978df190271f364fe38d00108574c3940ed288531def"
   },
   "codex/skills/rpi-triage/SKILL.md": {
-    "bytes": 11573,
+    "bytes": 11910,
     "mode": "644",
-    "sha256": "12263deca541fb5f3adbebe53aa7ffad66dbcc7a136eafd30d403f9853aa3a61"
+    "sha256": "b597a5bc862d89b5bac4c00db8ed54975ed6fb72fa4ba48d24bd42162397e604"
   },
   "codex/skills/rpi-triage/agents/openai.yaml": {
     "bytes": 43,
@@ -1720,14 +1720,14 @@
     "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
   },
   "codex/skills/rpi-triage/references/triage-state.md": {
-    "bytes": 4552,
+    "bytes": 6887,
     "mode": "644",
-    "sha256": "42ca0365cf94ce0cd9880c0253bada923347d184fe09974f95f74c329c1ec1f1"
+    "sha256": "cfad25ca067e44f4db202201172f1828b510f8353d0484acb75d3d82f938d7d5"
   },
   "codex/skills/rpi-triage/scripts/rpi-triage-state.py": {
-    "bytes": 15608,
+    "bytes": 18077,
     "mode": "644",
-    "sha256": "38f2c2e4354748b5f635a9c773e2af4ab35ba56a497d9a4099191c7e9d793c90"
+    "sha256": "943cdcd25aa5f13fa5693d0ab0a08cb89a2872470b36ef31545c12b21c72e8cb"
   },
   "codex/skills/rpi-update-docs/SKILL.md": {
     "bytes": 5873,

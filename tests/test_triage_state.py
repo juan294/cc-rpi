@@ -170,6 +170,128 @@ class TriageStateTests(unittest.TestCase):
         self.assertEqual(result['output_sha256'], expected)
         return result
 
+    def test_confirmed_disabled_products_allow_a_visible_report_without_a_clean_checkpoint(self):
+        self.finish(self.module.scan(self.root, now_ns=100))
+        self.report(self.summary.name, 'last known report')
+        seen = self.module.scan(self.root, now_ns=200)
+        gaps = {
+            'code_scanning': {'page': 1, 'status': 403, 'message': 'Code scanning is not enabled for this repository. Please enable code scanning in the repository settings.'},
+            'secret_scanning': {'page': 1, 'status': 404, 'message': 'Secret scanning is disabled on this repository.'},
+            'dependabot_alerts': {'page': 1, 'status': 403, 'message': 'Dependabot alerts are disabled for this repository.'},
+        }
+        statuses = {**self.complete, **gaps}
+        report = '## Overall Status: YELLOW\n## Verification\n' + ''.join(f'- {source}: disabled\n' for source in gaps)
+        for incomplete in (report.replace('YELLOW', 'GREEN'), report.split('- dependabot_alerts')[0]):
+            with self.assertRaises(ValueError):
+                self.write(seen, incomplete, inventories=statuses)
+        for failure in ('failed', 'disabled', {'page': 1, 'status': 404, 'message': 'Not Found'},
+                        {**gaps['code_scanning'], 'page': 2}, {**gaps['code_scanning'], 'status': 401},
+                        gaps['secret_scanning'], {'page': 1, 'status': 403, 'message': 'API rate limit exceeded'}):
+            with self.subTest(failure=failure), self.assertRaises(ValueError):
+                self.write(seen, report, inventories={**statuses, 'code_scanning': failure})
+        for failure in ({'dependency_prs': 'failed'}, {'reports': 'unprocessed'}, {'agent_failures': 'failed'}):
+            with self.subTest(failure=failure), self.assertRaises(ValueError):
+                self.write(seen, report, inventories={**statuses, **failure})
+        self.assertEqual(self.summary.read_text(), 'last known report')
+        self.assertEqual(self.summary.stat().st_mtime_ns, 10)
+        result = self.write(seen, report, inventories=statuses)
+        self.assertEqual(self.summary.read_text(), report)
+        self.assertEqual((self.root / result['recovery']).read_text(), 'last known report')
+        after = self.finish(seen, inventories=statuses, output_sha256=result['output_sha256'])
+        self.assertFalse(after['checkpoint_advanced'])
+        self.assertEqual(self.marker.stat().st_mtime_ns, 100)
+        self.assertEqual(self.module.scan(self.root)['selected'], [self.summary.name])
+
+    def test_single_gap_requires_disclosure_under_verification_and_rechecks_identical_bytes(self):
+        report = '## Overall Status: RED\n## Verification\n- secret_scanning: disabled\n'
+        first = self.module.scan(self.root, now_ns=100)
+        digest = self.write(first, report)['output_sha256']
+        self.finish(first, output_sha256=digest)
+        seen = self.module.scan(self.root, now_ns=200)
+        self.assertEqual(seen['selected'], [])
+        response = {'page': 1, 'status': 404, 'message': 'Secret scanning is disabled on this repository.'}
+        statuses = {**self.complete, 'secret_scanning': response}
+        for change in ({'message': 'Not Found'}, {'page': True}, {'page': 1.0}, {'status': 404.0}, {'extra': 1}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.write(seen, report, inventories={**statuses, 'secret_scanning': {**response, **change}})
+        for heading in ('## Carried Items', '## Verification\nAll six inventories complete.\n## Carried Items',
+                        '## Verification\n## Verification', '## Overall Status: GREEN\n## Verification'):
+            with self.subTest(heading=heading), self.assertRaises(ValueError):
+                self.write(seen, report.replace('## Verification', heading), inventories=statuses)
+        self.write(seen, report, inventories=statuses)
+        result = self.finish(seen, inventories=statuses, output_sha256=digest)
+        self.assertFalse(result['checkpoint_advanced'])
+        self.assertEqual(result['checkpoint_ns'], 100)
+        self.assertEqual(self.module.scan(self.root)['selected'], [self.summary.name])
+        self.summary.unlink()
+        self.assertTrue(self.module.scan(self.root)['issues'])
+
+    def test_missing_code_analysis_is_distinct_from_disabled_and_does_not_hide_retries(self):
+        failed = self.report('quality-report.md')
+        seen = self.module.scan(self.root)
+        response = {'page': 1, 'status': 404, 'message': 'no analysis found'}
+        statuses = {**self.complete, 'code_scanning': response}
+        report = '## Overall Status: YELLOW\n## Verification\n- code_scanning: no analysis found\n'
+        outcomes = {failed.name: 'failed'}
+        for change in ({'page': 2}, {'status': 403}, {'message': 'no analysis found.'}, {'message': []}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.write(seen, report, outcomes, {**statuses, 'code_scanning': {**response, **change}})
+        with self.assertRaises(ValueError):
+            self.write(seen, report.replace('no analysis found', 'disabled'), outcomes, statuses)
+        result = self.write(seen, report, outcomes, statuses)
+        saved = self.finish(seen, outcomes, inventories=statuses, output_sha256=result['output_sha256'])
+        self.assertFalse(saved['checkpoint_advanced'])
+        self.assertFalse(self.marker.exists())
+        self.assertEqual(saved['retry'], [failed.name])
+        retry = self.module.scan(self.root)
+        self.assertEqual(retry['selected'], [failed.name, self.summary.name])
+        digest = self.write(retry)['output_sha256']
+        self.assertTrue(self.finish(retry, output_sha256=digest)['checkpoint_advanced'])
+        self.assertEqual(self.module.scan(self.root)['selected'], [])
+
+    def test_report_write_rejects_incomplete_or_inconsistent_discovery(self):
+        self.report('old-report.md')
+        seen = self.module.scan(self.root)
+        for override in ({'full_scope': False}, {'issues': ['unreadable']}, {'missing_retry': ['lost.md']},
+                         {'selected': seen['selected'] * 2}):
+            with self.subTest(override=override), self.assertRaises(ValueError):
+                self.write({**seen, **override})
+        with self.assertRaises(ValueError):
+            self.write(seen, outcomes={'extra.md': 'processed'})
+        for inventories in ({**self.complete, 'extra': 'complete'}, {'reports': 'complete'}):
+            with self.assertRaises(ValueError):
+                self.write(seen, inventories=inventories)
+        self.assertFalse(self.summary.exists())
+
+    def test_staged_file_requires_markdown_and_nonblank_bytes_even_with_correct_hash(self):
+        seen = self.module.scan(self.root)
+        digest = self.stage(' \n')
+        with self.assertRaisesRegex(ValueError, 'draft.md'):
+            self.module.write_report(self.root, seen, {}, self.complete, 'draft.md', digest)
+        digest = self.stage('actual bytes')
+        (self.local / 'draft.md').rename(self.local / 'draft.txt')
+        with self.assertRaisesRegex(ValueError, 'draft.txt'):
+            self.module.write_report(self.root, seen, {}, self.complete, 'draft.txt', digest)
+        self.assertFalse(self.summary.exists())
+
+    def test_conflicting_recovery_preserves_summary_and_existing_backup(self):
+        self.report(self.summary.name, 'original')
+        seen = self.module.scan(self.root)
+        self.local.mkdir(parents=True)
+        backup = self.local / ('triage-previous-' + seen['inventory'][self.summary.name]['sha256'] + '.md')
+        backup.write_text('other bytes')
+        with self.assertRaisesRegex(ValueError, 'conflicting recovery'):
+            self.write(seen)
+        self.assertEqual(backup.read_text(), 'other bytes')
+        self.assertEqual(self.summary.read_text(), 'original')
+
+    def test_replaced_writer_lock_belongs_to_the_new_writer(self):
+        lock = self.local / 'triage.lock'
+        with self.module.writer_lock(self.root):
+            lock.unlink()
+            lock.write_text('other writer')
+        self.assertEqual(lock.read_text(), 'other writer')
+
     def test_missing_worktree_stays_missing_even_with_a_prior_empty_scan(self):
         checkout = self.root / 'worktree'
         checkout.mkdir()

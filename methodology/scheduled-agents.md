@@ -466,7 +466,7 @@ Ignore rules do not protect files already tracked. Check the index before commit
 
 ## Morning Triage
 
-Invoke `/rpi-triage` in Claude Code or `$rpi-triage` in Codex for the selected project. Verify report discovery, agent failures, code scanning, dependency alerts, secret scanning and all pages of dependency pull requests. Carry unresolved decisions by ID. Process approved updates and verify the combined result. Follow the [checkpoint procedure](../templates/references/triage-state.md) for staging, local integration, presentation and recovery. A quiet run refreshes the report. A failed inventory preserves the last complete report. A recent report alone cannot prove checkpoint completion.
+Invoke `/rpi-triage` in Claude Code or `$rpi-triage` in Codex for the selected project. Verify report discovery, agent failures, code scanning, dependency alerts, secret scanning and all pages of dependency pull requests. Carry unresolved decisions by ID. Process approved updates and verify the combined result. Follow the [checkpoint procedure](../templates/references/triage-state.md) for staging, local integration, presentation and recovery. A quiet run refreshes the report. Confirmed [scanning gaps](../templates/references/triage-state.md#scanning-gaps) permit a YELLOW or RED report without advancing the checkpoint. Other discovery failures preserve the previous report. A recent report alone cannot prove checkpoint completion.
 
 ### Existing schedules
 
