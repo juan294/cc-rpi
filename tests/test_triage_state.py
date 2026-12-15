@@ -249,6 +249,23 @@ class TriageStateTests(unittest.TestCase):
         self.assertTrue(self.finish(retry, output_sha256=digest)['checkpoint_advanced'])
         self.assertEqual(self.module.scan(self.root)['selected'], [])
 
+    def test_examples_cannot_supply_gap_evidence(self):
+        seen = self.module.scan(self.root)
+        response = {'page': 1, 'status': 404, 'message': 'no analysis found'}
+        statuses = {**self.complete, 'code_scanning': response}
+        lines = ['## Overall Status: YELLOW', '## Verification', '- code_scanning: no analysis found']
+        report = '\n'.join(lines)
+        for hidden in lines:
+            for start, end in (('<!--', '-->'), ('```markdown', '```'), (' ~~~~', '~~~~')):
+                draft = report.replace(hidden, f'{start}\n{hidden}\n{end}')
+                with self.subTest(hidden=hidden, start=start), self.assertRaises(ValueError):
+                    self.write(seen, draft, inventories=statuses)
+        for extra in ('  ## Overall Status: GREEN', '  ## Verification'):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                self.write(seen, report + '\n' + extra, inventories=statuses)
+        self.assertFalse(self.summary.exists())
+        self.write(seen, '<!-- private note -->\n```\n## Overall Status: GREEN\n```\n' + report, inventories=statuses)
+
     def test_report_write_rejects_incomplete_or_inconsistent_discovery(self):
         self.report('old-report.md')
         seen = self.module.scan(self.root)

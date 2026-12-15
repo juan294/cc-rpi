@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import stat
 import sys
@@ -196,6 +197,22 @@ def report_gaps(inventories):
     return gaps
 
 
+def report_lines(data):
+    """Match disclosures in report text, excluding comments and fenced examples."""
+    fence = None
+    for line in re.sub(r'<!--.*?(?:-->|\Z)', '', data.decode('utf-8'), flags=re.DOTALL).splitlines():
+        if fence:
+            marker = line.strip()
+            if marker.startswith(fence) and not marker.strip(fence[0]):
+                fence = None
+            continue
+        opening = re.match(r' {0,3}(`{3,}|~{3,})', line)
+        if opening:
+            fence = opening.group(1)
+            continue
+        yield re.sub(r'^ {1,3}(?=#)', '', line)
+
+
 def completion(root, observation, outcomes, inventories):
     state, state_hash = load_state(root)
     if (not isinstance(observation, dict) or observation.get('schema_version') != 1
@@ -253,7 +270,7 @@ def write_report(root, observation, outcomes, inventories, staged, output_sha256
             raise ValueError('empty or mismatched output_sha256 for ' + str(stage))
 
         if gaps:
-            lines = data.decode('utf-8').splitlines()
+            lines = list(report_lines(data))
             statuses = [line for line in lines if line.startswith('## Overall Status:')]
             if statuses not in (['## Overall Status: YELLOW'], ['## Overall Status: RED']):
                 raise ValueError('scanning gaps require one YELLOW or RED status')
